@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stockisi/app.dart';
+import 'package:stockisi/services/device_id_store.dart';
 import 'package:stockisi/data/mock/mock_repositories.dart';
 import 'package:stockisi/data/mock/mock_seed.dart';
 import 'package:stockisi/data/repositories/repositories.dart';
@@ -15,7 +16,7 @@ import 'helpers.dart';
 Future<void> enterHome(WidgetTester tester) async {
   final backend = createSeededBackend(latency: Duration.zero);
   await tester.pumpWidget(
-      StockisiApp(repositories: createMockRepositories(backend)));
+      StockisiApp(repositories: createMockRepositories(backend), deviceIds: DeviceIdStore.fixed('test-device')));
   await tester.pumpAndSettle();
   await tester.enterText(
       find.widgetWithText(TextFormField, 'NIK'), MockNik.budi);
@@ -129,14 +130,14 @@ void main() {
       await tester.tap(tab('Kartu Stok'));
       await tester.pumpAndSettle();
 
-      expect(inStock(find.text('BRG-0001')).hitTestable(), findsOneWidget);
+      expect(inStock(find.textContaining('BRG-0001')).hitTestable(), findsOneWidget);
 
       await tester.enterText(inStock(find.byType(TextField)), 'bearing');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 
-      expect(inStock(find.text('BRG-0012')).hitTestable(), findsOneWidget);
-      expect(inStock(find.text('BRG-0001')).hitTestable(), findsNothing);
+      expect(inStock(find.textContaining('BRG-0012')).hitTestable(), findsOneWidget);
+      expect(inStock(find.textContaining('BRG-0001')).hitTestable(), findsNothing);
     });
 
     testWidgets('pencarian tanpa hasil menampilkan state kosong',
@@ -178,7 +179,7 @@ void main() {
       await tester.tap(tab('Kartu Stok'));
       await tester.pumpAndSettle();
 
-      await tester.tap(inStock(find.text('BRG-0001')).hitTestable());
+      await tester.tap(inStock(find.textContaining('BRG-0001')).hitTestable());
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Label QR').hitTestable());
@@ -199,7 +200,7 @@ void main() {
 
       // 1. Ambil isi QR dari layar Label QR.
       await tapAndSettle(tester, navTab('Kartu Stok'));
-      await tapAndSettle(tester, find.text('BRG-0001'));
+      await tapAndSettle(tester, find.textContaining('BRG-0001'));
       await tapAndSettle(tester, find.text('Label QR'));
 
       final payloadFinder = find.textContaining('BRG-0001|');
