@@ -3,12 +3,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 
-/// Tombol aksi utama selebar layar (Masuk, Scan QR, Submit, Tambah).
-///
-/// Saat [loading], tombol menampilkan spinner dan tidak bisa ditekan lagi,
-/// sehingga Submit tidak terkirim dua kali. Sengaja memakai [FilledButton]
-/// biasa (bukan `FilledButton.icon`) supaya bisa dicari di test dengan
-/// `find.widgetWithText(FilledButton, ...)`.
+/// Tombol aksi utama setinggi 56 dp (Scan, Submit, Simpan). Saat [loading],
+/// tombol menampilkan indikator dan tidak bisa ditekan lagi, untuk mencegah
+/// aksi ganda.
 class PrimaryActionButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -25,6 +22,24 @@ class PrimaryActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final child = loading
+        ? const SizedBox.square(
+            dimension: AppSize.iconMd,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: AppColors.onNavy,
+            ),
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: AppSize.iconMd),
+                const SizedBox(width: AppSpace.sm),
+              ],
+              Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+            ],
+          );
     return SizedBox(
       width: double.infinity,
       height: AppSize.primaryButton,
@@ -36,22 +51,9 @@ class PrimaryActionButton extends StatelessWidget {
                 disabledForegroundColor: AppColors.onNavy,
               )
             : null,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (loading)
-              const SizedBox.square(
-                dimension: AppSize.iconSm + 2,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.onNavy,
-                ),
-              )
-            else if (icon != null)
-              Icon(icon, size: 20),
-            if (loading || icon != null) const SizedBox(width: AppSpace.sm),
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-          ],
+        child: Semantics(
+          label: loading ? '$label, sedang diproses' : null,
+          child: child,
         ),
       ),
     );
