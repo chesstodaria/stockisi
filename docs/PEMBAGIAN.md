@@ -223,7 +223,6 @@ $daftar = @(
   "lib/screens/app_routes.dart"
   "lib/screens/home_shell.dart"
   "lib/services/formatters.dart"
-  "web/manifest.json"
 )
 ```
 
@@ -232,6 +231,9 @@ Commit:
 ```text
 feat(ui): fondasi desain, komponen bersama, dan shell aplikasi
 ```
+
+> `web/manifest.json` **tidak perlu disalin.** Versi di repo ini sudah yang
+> terbaru (navy `#1E2A5E`); versi di repo lama masih biru bawaan Flutter.
 
 ## Waffi — dokumen dan transaksi
 
