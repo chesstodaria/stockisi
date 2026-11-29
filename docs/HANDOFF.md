@@ -239,27 +239,66 @@ Yang diuji di browser memakai backend tiruan.
 
 ## 7. Daftar layar dan data untuk tangkapan layar laporan §2.6
 
-Bagian §2.6 laporan kosong (hanya judul), jadi ini daftar siap pakai untuk
-mengambil tangkapan layar. Nomor mengikuti Tabel 2.1; `Splash`, `Profil`, dan
-`Aktivitas` adalah layar tambahan di luar daftar 13 bila laporan tidak
-memasukkannya.
+Tabel 2.1 ada di PDF hlm. 9–10 (bagian 2.4). Bagian §2.6 **tidak kosong**:
+hlm. 11 berisi 1 gambar Login; hlm. 12 berisi 6 gambar Dokumen/Ringkasan/
+Konfirmasi; hlm. 13 berisi 3 gambar Kartu Stok dan 2 gambar Riwayat. Bagian
+§2.6.5 Profil hanya berjudul, tanpa gambar. Catatan lama di `PROGRESS.md`
+bahwa §2.6 kosong sudah basi terhadap PDF saat ini.
 
-| No. | Layar / berkas | Kondisi data yang perlu disiapkan |
-| :--- | :--- | :--- |
-| 1 | Splash — `screens/splash_screen.dart` | Buka app dengan sesi tersimpan dan tanpa sesi; tampil minimal 700 ms. |
-| 2 | Masuk — `screens/login_screen.dart` | Form kosong untuk state awal; NIK `210457` + sandi `stockisi123` untuk sukses; `198803` untuk akun nonaktif; sandi salah untuk pesan umum. |
-| 3 | Daftar Dokumen — `screens/documents/document_list_screen.dart` | Login sebagai Budi. Siapkan RCV OPEN (`PO-2611-0048`), RCV Partial + berdraf (`PO-2611-0043`), RCV diproses operator lain (`PO-2611-0046`), INT OPEN + draf (`BON-2611-0014`), dan minimal satu SUBMITTED di grup "Selesai". |
-| 4 | Detail Transaksi — `screens/documents/transaction_detail_screen.dart` | Buka `PO-2611-0048` saat masih OPEN: 3 item Belum. Buka `PO-2611-0043` untuk progres "3 dari 5 item terpenuhi" dan lanjut draf. |
-| 5 | Pencarian/scan QR — `screens/documents/scanner_screen.dart` dan sheet di `transaction_sheets.dart` | Kamera tersedia, izin ditolak, dan kamera tidak ada. QR contoh `BRG-0004|PAIL|WH01`. Baris kuantitas 1001 untuk `BRG-0002` (target 1000) memperlihatkan pesan batas. |
-| 6 | Ringkasan — `screens/documents/transaction_summary_screen.dart` | Detail terisi sebagian untuk peringatan Pending; RCV dengan surat jalan kosong; RCV dengan 1 Selesai + 2 Parsial; INT dengan baris "Tidak tersedia". |
-| 7 | Konfirmasi Submit — dialog di Ringkasan | Tanpa Partial: "Submit transaksi?" (Batal/Submit). Ada Partial: "Ada n item Parsial" (Simpan sebagai Partial / Tandai Selesai / Batal). Setelah submit: dialog sukses berisi nomor `TRX-RCV-261129-0010` dan tombol kembali ke daftar. |
-| 8 | Kartu Stok — `screens/stock/stock_card_list_screen.dart` | Cari `BRG-0004` (nama/kode), kata kunci tanpa hasil, dan state kosong gudang tanpa barang. Setelah submit RCV, saldo `BRG-0004` berubah dari 14 ke 26 PAIL. |
-| 9 | Detail Kartu Stok — `screens/stock/stock_card_detail_screen.dart` | Buka `BRG-0004`: saldo 26 PAIL, rak C-01-02, WH01, dan tiga mutasi (RCV terbaru, INT lama). Siapkan item tanpa mutasi untuk state kosong. |
-| 10 | Label QR — `screens/stock/qr_label_screen.dart` | Buka `BRG-0004`: QR, payload `BRG-0004|PAIL|WH01`, satuan PAIL, gudang WH01, rak C-01-02, dan catatan tanpa pencetakan. |
-| 11 | Riwayat — `screens/history/history_list_screen.dart` | Transaksi SUBMITTED WH01 dikelompokkan per bulan: `TRX-RCV-261129-0010` (dokumen ditutup), `TRX-INT-261119-0009` (masih terbuka), `TRX-RCV-261118-0008`. Gudang tanpa transaksi untuk state kosong. |
-| 12 | Detail Riwayat — `screens/history/history_detail_screen.dart` | Buka `TRX-RCV-261129-0010`: nomor transaksi, dokumen acuan, waktu, operator Budi Santoso (210457), gudang WH01, surat jalan RCV, dan tiga baris item. Buka `TRX-INT-261119-0009` untuk badge "Dokumen masih terbuka". |
-| 13 | Profil — `screens/profile/profile_screen.dart` | Profil Budi WH01 dengan tombol Aktivitas dan Logout. Klik Logout saat ada draf (`BON-2611-0014`, `PO-2611-0043`) untuk dialog peringatan. |
-| Tambahan | Aktivitas — `screens/profile/activity_screen.dart` | Setelah submit: entri `release`, `submit`, dan `claim` terbaru dikelompokkan per tanggal. |
+### 13 layar Tabel 2.1 dan route di kode
+
+| No. | Layar | Route / kelas | Berkas |
+| :--- | :--- | :--- | :--- |
+| 1 | Splash Screen | `/`, `SplashScreen` | `lib/screens/splash_screen.dart` |
+| 2 | Login Screen | `/login`, `LoginScreen` | `lib/screens/login_screen.dart` |
+| 3 | Halaman Utama | `/beranda`, `HomeShell` (empat tab) | `lib/screens/home_shell.dart` |
+| 4 | Daftar Dokumen Referensi | tab ke-0, `DocumentListScreen` | `lib/screens/documents/document_list_screen.dart` |
+| 5 | Detail Transaksi | `/dokumen/detail`, arg `documentNumber` | `lib/screens/documents/transaction_detail_screen.dart` |
+| 6 | Ringkasan Transaksi | `/dokumen/ringkasan`, arg `TransactionViewModel` | `lib/screens/documents/transaction_summary_screen.dart` |
+| 7 | Konfirmasi Submit | dialog `AlertDialog` di Ringkasan, bukan route | `lib/screens/documents/transaction_summary_screen.dart` |
+| 8 | Daftar Kartu Stok | tab ke-1, `StockCardListScreen` | `lib/screens/stock/stock_card_list_screen.dart` |
+| 9 | Detail Kartu Stok | `/kartu-stok/detail`, arg `itemCode` | `lib/screens/stock/stock_card_detail_screen.dart` |
+| 10 | Label QR Code | `/kartu-stok/label-qr`, arg `itemCode` | `lib/screens/stock/qr_label_screen.dart` |
+| 11 | Riwayat Transaksi | tab ke-2, `HistoryListScreen` | `lib/screens/history/history_list_screen.dart` |
+| 12 | Detail Riwayat | `/riwayat/detail`, arg `transactionNumber` | `lib/screens/history/history_detail_screen.dart` |
+| 13 | Profil | tab ke-3, `ProfileScreen` | `lib/screens/profile/profile_screen.dart` |
+
+Definisi route ada di `lib/screens/app_routes.dart:24-34`. Dua layar di luar
+Tabel 2.1 tidak punya tangkapan di §2.6: `ScannerScreen` (`/dokumen/scan`) dan
+`ActivityScreen` (`/profil/aktivitas`).
+
+### Kondisi data per tangkapan
+
+Semua tangkapan memakai backend tiruan bawaan. Akun utama Budi Santoso
+(`210457`, WH01, sandi `stockisi123`); operator lain Rina `210512`, akun
+nonaktif Agus `198803`, dan Siti `220118` dari WH02. Seed sudah memutar 9
+submit historis, sehingga saldo dan riwayat terisi sebelum app dibuka. Draf
+Budi: `BON-2611-0014` (masih valid) dan `PO-2611-0043` (basi). PDF memakai
+tanggal perangkat 23 Nov 2026 dan nomor submit pertama
+`TRX-RCV-261123-0010`; bila dijalankan hari ini, nomornya mengikuti tanggal
+perangkat, misalnya `TRX-RCV-261129-0010`.
+
+| No. | Layar | Bukti di PDF | Kondisi data |
+| :--- | :--- | :--- | :--- |
+| 2 | Login | hlm. 11, §2.6.1 | Sesi kosong, form kosong, NIK difokus. Cabang: `198803` → "Akun Anda nonaktif...", sandi salah → "NIK atau kata sandi salah.", `STOCKISI_MOCK_FAIL=login` → banner koneksi, NIK terdaftar di perangkat lain → "Akun sedang dipakai". |
+| 3 | Halaman Utama | tanpa gambar | Empat tab: Dokumen, Kartu Stok, Riwayat, Profil; header memuat `WH01 · Budi`. |
+| 4 | Daftar Dokumen | hlm. 12, gambar 1–2 | Sebelum submit: RCV OPEN `PO-2611-0048` (3 item), `PO-2611-0046` (3), `PO-2611-0041` (4), dan `PO-2611-0043` (5 item, "3 dari 5 item terpenuhi", "Ada draf"). Setelah submit `PO-2611-0048`, ambil tangkapan grup "Selesai" yang berisi dokumen itu bersama `PO-2610-0038`, `PO-2610-0034`, dan `PO-2610-0031`. |
+| 5 | Detail Transaksi | hlm. 12, gambar 3 | Buka `PO-2611-0048` saat OPEN dan belum ada input: 3 item Belum, target `BRG-0004` 12 PAIL, `BRG-0005` 20 KLG, `BRG-0015` 80 SAK. Untuk draf, buka `PO-2611-0043`. |
+| 6 | Ringkasan | hlm. 12, gambar 5–6 | Gambar 5: semua Pending, surat jalan kosong, rekap `0/12 PAIL`, `0/20 KLG`, `0/80 SAK`. Gambar 6: setelah submit dengan "Tandai Selesai", dialog sukses berisi nomor transaksi dan tombol "Kembali ke daftar dokumen". |
+| 7 | Konfirmasi Submit | hlm. 12, gambar 4 | Ketiga item sudah Parsial atau "Tidak tersedia", surat jalan terisi, tombol Submit ditekan → dialog "Ada 3 item Parsial" dengan Batal / Tandai Selesai / Simpan sebagai Partial. |
+| 8 | Daftar Kartu Stok | hlm. 13, gambar 1 | Pencarian kosong; lima baris pertama `BRG-0001` 80 LBR, `BRG-0002` 900 PCS, `BRG-0003` 900 PCS, `BRG-0004` 14 PAIL, `BRG-0005` 24 KLG. Angka `BRG-0004/0005/0015` berubah setelah submit `PO-2611-0048`. |
+| 9 | Detail Kartu Stok | hlm. 13, gambar 2 | Buka `BRG-0001`: 80 LBR, rak A-01-01, dua mutasi — RCV `PO-2610-0031` / `TRX-RCV-261007-0001` +120 (NIK `210457`) dan INT `BON-2610-0019` / `TRX-INT-261028-0004` −40 (NIK `210512`). |
+| 10 | Label QR | hlm. 13, gambar 3 | Buka `BRG-0005`: Thinner Epoxy 5 L, payload `BRG-0005|KLG|WH01`, satuan KLG, WH01, rak C-01-03, catatan tanpa pencetakan. |
+| 11 | Riwayat | hlm. 13, gambar 4 | `TRX-INT-261119-0009` / `BON-2611-0012` (Rina, masih terbuka), `TRX-RCV-261118-0008` / `PO-2611-0043`, `TRX-INT-261110-0006` / `BON-2611-0006`, `TRX-INT-261028-0004` / `BON-2610-0019`, `TRX-RCV-261021-0003` / `PO-2610-0038`. Transaksi WH02 tidak tampil. |
+| 12 | Detail Riwayat | hlm. 13, gambar 5 | Buka `TRX-INT-261119-0009`: Intransit, `BON-2611-0012`, 19 Nov 2026 15.45, Rina Wulandari (`210512`), WH01, penanda "Dokumen masih terbuka", item `BRG-0012` 12 PCS, `BRG-0002` 500 PCS, `BRG-0003` 500 PCS, `BRG-0008` 60 PCS. |
+| 13 | Profil | hlm. 13, §2.6.5 judul saja | Profil Budi: NIK `210457`, `WH01 · Gudang Bahan Baku Sidoarjo`, peran Operator gudang, tautan Aktivitas, tombol Logout. Untuk melengkapi, logout dengan draf → dialog berisi `BON-2611-0014` dan `PO-2611-0043`. |
+
+Tangkapan di PDF diambil sebelum perapian 2026-11-24, jadi ada perbedaan
+dengan kode sekarang: daftar dokumen memakai grup "Perlu diproses"/"Selesai",
+bukan chip Terbuka/Selesai/Semua; riwayat dikelompokkan per bulan; label status
+memakai Belum/Parsial/Selesai; dan membuka Detail Transaksi kini meminta klaim
+5 menit. Pastikan tidak ada klaim aktif dari operator lain saat mengambil
+tangkapan ulang.
 
 Catatan pengambilan gambar: jalankan dengan backend tiruan supaya data seed
 dapat diulang. Untuk tangkapan yang melibatkan stok berubah, lakukan submit

@@ -589,7 +589,7 @@ bukan error kode.
 | Konsistensi visual antarlayar diperiksa | Ya | Warna, ukuran, jarak, dan tipografi berasal dari `lib/theme/`; `test/theme_contrast_test.dart` lulus bersama 135 test. State memuat/kosong/gagal memakai `widgets/state_views.dart`. Sisa sheet/Splash/Label QR belum digambar ulang, dicatat sebagai temuan, tidak diubah. |
 | `flutter analyze` bersih dan `flutter test` lulus | Ya | Lihat tabel bukti. |
 | `docs/HANDOFF.md` cukup untuk layer Supabase tanpa membaca layar | Ya | Berisi 8 kontrak repository, aturan bisnis, pemetaan model → tabel, status draf, migrasi/RPC/Edge Function, akun seed, dan daftar layar + data tangkapan layar. |
-| Daftar layar beserta kondisi data tangkapan layar §2.6 | Ya | `docs/HANDOFF.md` bagian 7; bagian §2.6 laporan memang kosong. |
+| Daftar layar beserta kondisi data tangkapan layar §2.6 | Ya | `docs/HANDOFF.md` bagian 7; 13 layar Tabel 2.1 dipetakan ke route/kelas, dan 12 tangkapan §2.6 dicantumkan kondisi datanya. Bagian Profil hanya berjudul di PDF. |
 | Tidak ada cabang alur buntu | Ya | Semua cabang yang tidak bisa dijalankan di browser (kamera, Supabase langsung, Android) punya jalan alternatif atau dicatat sebagai belum diverifikasi, bukan jalan buntu di aplikasi. |
 
 ### Temuan yang tidak diubah
@@ -600,7 +600,11 @@ bukan error kode.
   test 135, dan root repo sudah dipindah. Alur daftar dokumen juga sudah
   berubah jadi dua grup tanpa chip filter.
 - `docs/PENGEMBANGAN-UI.md` usang: D1–D4 masih ditulis sebagai rencana, padahal
-  desain ulang selesai; tujuh temuannya menggambarkan kode lama.
+  desain ulang selesai; tujuh temuannya menggambarkan kode lama. Bagian yang
+  menyebut §2.6 laporan kosong juga tidak sesuai dengan PDF saat ini (§2.6
+  memuat 12 tangkapan; Profil hanya berjudul).
+- Catatan lama di `PROGRESS.md` bahwa §2.6 kosong juga sudah basi; PDF berisi
+  12 gambar pada hlm. 11–13. Rincian ada di `docs/HANDOFF.md` bagian 7.
 - `lib/config/supabase_config.dart:21` masih berkomentar bahwa nilai bawaan
   akan diubah ke `true` setelah repository siap. Repository sudah siap, tetapi
   nilai bawaan sengaja tetap `false` supaya demo tanpa internet bekerja.
