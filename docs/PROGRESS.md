@@ -12,7 +12,7 @@
 | Perapian environment dan dokumen | Selesai (2026-11-23) | menyusul |
 | Tahap 4: Kartu Stok dan Label QR | Selesai (2026-11-23), menunggu persetujuan | menyusul |
 | Tahap 5: Riwayat | Selesai (2026-11-23), menunggu persetujuan | menyusul |
-| Tahap 6: Pemeriksaan menyeluruh dan serah terima | Belum mulai | |
+| Tahap 6: Pemeriksaan menyeluruh dan serah terima | Selesai (2026-11-29), menunggu persetujuan | menyusul |
 
 Catatan persiapan (diperbarui 2026-11-23): `.gitignore` root semula meng-ignore `CLAUDE.md`, `docs/CONTEXT.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, dan `docs/referensi/`. Entri itu tidak pernah cocok dengan path sebenarnya, sehingga dokumen justru tidak terlindungi dan muncul sebagai untracked. Karena repo ini proyek kelompok, keputusan diubah: **semua dokumen di `docs/` sekarang di-track dan dibagi ke anggota**. `.gitignore` root hanya berisi artefak lokal. `stockish/.gitignore` tidak disentuh.
 
@@ -559,6 +559,76 @@ Catatan 2026-11-24: Detail Kartu Stok dan Detail Riwayat sudah diselaraskan
 pada judul bagiannya (`SectionHeader`), dan seluruh layar turunan otomatis
 mewarisi tema baru (sudut, warna, tipografi, tinggi tombol). Yang benar-benar
 belum digambar ulang tinggal sheet, Splash, dan Label QR.
+
+## Tahap 6: Pemeriksaan menyeluruh dan serah terima (2026-11-29)
+
+Tidak ada perubahan kode. Yang dibuat: `docs/HANDOFF.md`; yang diperbarui:
+`docs/PROGRESS.md`. `pubspec.lock` yang sempat berubah karena `pub get` otomatis
+sudah dikembalikan ke isi commit.
+
+### Bukti
+
+| Pemeriksaan | Hasil |
+| :--- | :--- |
+| `git pull --rebase` | Already up to date. |
+| `flutter analyze --no-pub` | No issues found! (86,4 s) |
+| `flutter test --no-pub` | **135 test lulus** |
+| `flutter build web --release --no-pub` | Berhasil, `√ Built build\web` (122,2 s) |
+| Build web dibuka di Chrome (`http://127.0.0.1:8765/`) | Ketujuh babak `CONTEXT` §7 ditelusuri, termasuk cabang gagal; rincian ada di `docs/HANDOFF.md` bagian 8. |
+
+Flag `--no-pub` dipakai karena perintah tanpa flag memanggil `pub get` dan
+gagal di mesin ini: "Building with plugins requires symlink support. Please
+enable Developer Mode in your system settings." Itu masalah toolchain Windows,
+bukan error kode.
+
+### Butir "Selesai kalau" Tahap 6
+
+| Butir | Status | Bukti |
+| :--- | :--- | :--- |
+| Ketujuh babak dan cabangnya ditelusuri, hasilnya dicatat | Ya | `docs/HANDOFF.md` bagian 8. Login kosong/salah/nonaktif, daftar kosong, SUBMITTED ditolak, input melebihi batas, draf disimpan dan dilanjutkan, Pending, surat jalan kosong, Partial, submit sukses, diproses operator lain, kartu stok + QR, riwayat, logout dengan draf. Kamera tidak tersedia di browser; tombol Input manual tetap jalan dan cabang izin ditolak ada di `test/scanner_screen_test.dart`. |
+| Konsistensi visual antarlayar diperiksa | Ya | Warna, ukuran, jarak, dan tipografi berasal dari `lib/theme/`; `test/theme_contrast_test.dart` lulus bersama 135 test. State memuat/kosong/gagal memakai `widgets/state_views.dart`. Sisa sheet/Splash/Label QR belum digambar ulang, dicatat sebagai temuan, tidak diubah. |
+| `flutter analyze` bersih dan `flutter test` lulus | Ya | Lihat tabel bukti. |
+| `docs/HANDOFF.md` cukup untuk layer Supabase tanpa membaca layar | Ya | Berisi 8 kontrak repository, aturan bisnis, pemetaan model → tabel, status draf, migrasi/RPC/Edge Function, akun seed, dan daftar layar + data tangkapan layar. |
+| Daftar layar beserta kondisi data tangkapan layar §2.6 | Ya | `docs/HANDOFF.md` bagian 7; bagian §2.6 laporan memang kosong. |
+| Tidak ada cabang alur buntu | Ya | Semua cabang yang tidak bisa dijalankan di browser (kamera, Supabase langsung, Android) punya jalan alternatif atau dicatat sebagai belum diverifikasi, bukan jalan buntu di aplikasi. |
+
+### Temuan yang tidak diubah
+
+- `docs/DEMO.md` usang: `cd stockisi`, repo lama `stockish/`, 126 test, klaim
+  "layer data Supabase belum ada", dan "tidak ada kunci dokumen 15 menit".
+  Faktanya sekarang Supabase ada, kunci dokumen berupa klaim 5 menit, jumlah
+  test 135, dan root repo sudah dipindah. Alur daftar dokumen juga sudah
+  berubah jadi dua grup tanpa chip filter.
+- `docs/PENGEMBANGAN-UI.md` usang: D1–D4 masih ditulis sebagai rencana, padahal
+  desain ulang selesai; tujuh temuannya menggambarkan kode lama.
+- `lib/config/supabase_config.dart:21` masih berkomentar bahwa nilai bawaan
+  akan diubah ke `true` setelah repository siap. Repository sudah siap, tetapi
+  nilai bawaan sengaja tetap `false` supaya demo tanpa internet bekerja.
+- `CONTEXT.md` §4.2 masih menyatakan tidak ada kunci dokumen, sedangkan kode
+  dan RPC memakai klaim dokumen.
+- Audit login/logout belum ditulis; `AuditEvent` mengenal keduanya, tetapi SQL
+  yang ada hanya menulis `claim`, `release`, `force_session`, dan `submit`.
+- Tidak ada package baru di Tahap 6.
+
+### Keputusan teknis Tahap 6
+
+- `flutter analyze --no-pub` / `flutter test --no-pub` dipilih supaya tidak
+  memicu `pub get` yang gagal karena symlink dan mengubah `pubspec.lock`.
+- Penelusuran browser memakai backend tiruan (`STOCKISI_USE_SUPABASE=false`);
+  jalur Supabase hanya dipetakan di `HANDOFF.md`, tidak diklaim terverifikasi.
+- `pubspec.lock` dikembalikan ke isi commit setelah `pub get` otomatis
+  menaikkan beberapa versi paket.
+
+### Pertanyaan terbuka
+
+- Tempat penyimpanan draf masih menunggu keputusan kelompok (perangkat vs
+  transaksi `DRAFT` di Supabase). Usulan: tetap memakai draf di perangkat
+  sesuai laporan §2.2.3/§2.3, dan jika kelompok memilih Supabase, tambahkan
+  migrasi baru tanpa mengubah alur layar. Dampak: bila tidak diputuskan, draf
+  tetap hilang saat aplikasi ditutup.
+- Nilai bawaan `STOCKISI_USE_SUPABASE` masih `false`. Usulan: baru diubah ke
+  `true` setelah project Supabase kelompok dan Edge Function `login`
+  terverifikasi. Dampak: sampai saat itu, demo memakai data tiruan.
 
 ## Keputusan teknis
 
