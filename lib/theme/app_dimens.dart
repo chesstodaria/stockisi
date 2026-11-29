@@ -1,40 +1,34 @@
-/// Jarak, radius, dan ukuran yang dipakai seluruh layar.
-///
-/// Semua berupa `static const double` supaya bisa dipakai di dalam widget
-/// `const` (misalnya `const SizedBox(height: AppSpace.sm)`).
-library;
-
-/// Skala jarak 4 pt.
+/// Jarak, radius, dan ukuran sentuh. Semua dalam dp.
 abstract final class AppSpace {
-  static const double xs = 4;
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 24;
-  static const double xxl = 32;
+  static const xs = 4.0;
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 16.0;
+  static const xl = 24.0;
+  static const xxl = 32.0;
 
-  /// Padding tepi layar.
-  static const double screen = 16;
+  /// Jarak tepi layar kiri dan kanan.
+  static const screen = 16.0;
 }
 
 abstract final class AppRadius {
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 16.0;
 
-  /// Badge dan chip berbentuk kapsul.
-  static const double pill = 999;
+  /// Sudut dialog dan sheet, mengikuti bahasa iOS.
+  static const xl = 20.0;
+  static const pill = 999.0;
 }
 
 abstract final class AppSize {
-  /// Target sentuh minimum (Material: 48 dp). Operator gudang sering
-  /// memakai sarung tangan.
-  static const double minTouch = 48;
+  /// Target sentuh minimum (CONTEXT 9).
+  static const minTouch = 48.0;
 
-  /// Tinggi tombol aksi utama di bagian bawah layar.
-  static const double primaryButton = 52;
+  /// Tinggi tombol aksi utama seperti Scan, Submit, Simpan.
+  static const primaryButton = 56.0;
 
-  static const double iconSm = 16;
-  static const double iconMd = 24;
-  static const double iconLg = 48;
+  static const iconSm = 18.0;
+  static const iconMd = 24.0;
+  static const iconLg = 48.0;
 }

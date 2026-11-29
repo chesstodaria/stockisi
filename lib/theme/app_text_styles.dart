@@ -2,12 +2,22 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Gaya teks Stockisi. Font Plus Jakarta Sans dibundel di `assets/fonts/`
-/// (lisensi OFL), jadi tampilan sama di web dan Android tanpa unduhan.
+/// Gaya teks Stockisi. Satu keluarga font (Plus Jakarta Sans, dibundel di
+/// `assets/fonts/`), hierarki lewat ukuran, ketebalan, dan jarak.
 abstract final class AppTextStyles {
   static const fontFamily = 'PlusJakartaSans';
 
-  /// Judul halaman besar, misalnya "Masuk".
+  static const _tabular = [FontFeature.tabularFigures()];
+
+  /// Nama aplikasi di Splash dan Login.
+  static const wordmark = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 36,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.5,
+    color: AppColors.navy,
+  );
+
   static const headline = TextStyle(
     fontFamily: fontFamily,
     fontSize: 24,
@@ -16,10 +26,9 @@ abstract final class AppTextStyles {
     color: AppColors.textPrimary,
   );
 
-  /// Judul app bar, nama barang, nomor dokumen.
   static const title = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 17,
+    fontSize: 18,
     height: 1.3,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
@@ -27,73 +36,78 @@ abstract final class AppTextStyles {
 
   static const body = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 14,
-    height: 1.4,
+    fontSize: 16,
+    height: 1.45,
     fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
   );
 
   static const bodyStrong = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 14,
-    height: 1.4,
+    fontSize: 16,
+    height: 1.45,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
 
   static const bodySecondary = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 13,
+    fontSize: 14,
     height: 1.4,
-    fontWeight: FontWeight.w400,
+    fontWeight: FontWeight.w500,
     color: AppColors.textSecondary,
   );
 
-  /// Label kecil di atas nilai, misalnya "Target" dan "Diinput".
   static const label = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 12,
-    height: 1.3,
-    fontWeight: FontWeight.w500,
-    color: AppColors.textSecondary,
+    fontSize: 14,
+    height: 1.2,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
   );
 
-  /// Kode barang, nomor rak, nomor transaksi.
+  /// Kode barang, nomor dokumen, nomor rak.
   static const code = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 12,
+    fontSize: 13,
     height: 1.3,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w600,
     letterSpacing: 0.2,
     color: AppColors.textSecondary,
+    fontFeatures: _tabular,
   );
 
-  /// Teks badge dan chip status.
+  /// Badge dan chip.
   static const chip = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 11,
+    fontSize: 13,
     height: 1.2,
     fontWeight: FontWeight.w700,
-    letterSpacing: 0.3,
   );
 
-  /// Angka kuantitas di daftar.
-  static const quantity = TextStyle(
+  static const button = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 18,
-    height: 1.2,
+    fontSize: 16,
     fontWeight: FontWeight.w700,
-    color: AppColors.textPrimary,
-    fontFeatures: [FontFeature.tabularFigures()],
+    letterSpacing: 0.1,
   );
 
-  /// Angka besar, misalnya saldo stok fisik dan target item.
+  /// Angka kuantitas, besar supaya terbaca dari jarak lengan.
   static const quantityLarge = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 28,
+    fontSize: 32,
     height: 1.1,
     fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
-    fontFeatures: [FontFeature.tabularFigures()],
+    fontFeatures: _tabular,
+  );
+
+  static const quantity = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 22,
+    height: 1.15,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+    fontFeatures: _tabular,
   );
 }

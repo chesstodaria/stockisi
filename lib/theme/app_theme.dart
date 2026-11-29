@@ -4,8 +4,12 @@ import 'app_colors.dart';
 import 'app_dimens.dart';
 import 'app_text_styles.dart';
 
-/// Menyusun [ThemeData] dari token di `app_colors.dart`, `app_dimens.dart`,
-/// dan `app_text_styles.dart`. Layar tidak membuat warna atau gaya sendiri.
+/// Tema Material Stockisi. Komponen bawaan Flutter mengambil warna dan
+/// gaya dari sini, jadi layar jarang perlu mengatur gaya sendiri.
+///
+/// Beberapa nilai mengikuti panduan Apple: transisi halaman bergaya geser
+/// horizontal (`CupertinoPageTransitionsBuilder`), kolom pencarian bergaya
+/// `UISearchBar` (isi muted, tanpa garis), dan dialog bersudut 20.
 abstract final class AppTheme {
   static ThemeData light() {
     const scheme = ColorScheme(
@@ -24,27 +28,44 @@ abstract final class AppTheme {
       outlineVariant: AppColors.border,
     );
 
+    const textTheme = TextTheme(
+      headlineSmall: AppTextStyles.headline,
+      titleLarge: AppTextStyles.title,
+      titleMedium: AppTextStyles.bodyStrong,
+      bodyLarge: AppTextStyles.body,
+      bodyMedium: AppTextStyles.body,
+      bodySmall: AppTextStyles.bodySecondary,
+      labelLarge: AppTextStyles.button,
+      labelMedium: AppTextStyles.label,
+    );
+
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
     );
-    final inputBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      borderSide: const BorderSide(color: AppColors.border),
+    const noBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm + 2)),
+      borderSide: BorderSide.none,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: AppTextStyles.fontFamily,
+      textTheme: textTheme,
       scaffoldBackgroundColor: AppColors.background,
-      dividerColor: AppColors.border,
-      splashFactory: InkRipple.splashFactory,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+
+      // Umpan balik tekan tanpa riak: Stockisi memakai penskalaan halus,
+      // supaya terasa seperti iOS, bukan Android.
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.textPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: AppTextStyles.title,
       ),
@@ -54,8 +75,73 @@ abstract final class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.lg - 2),
           side: const BorderSide(color: AppColors.border),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(AppSize.primaryButton),
+          textStyle: AppTextStyles.button,
+          shape: buttonShape,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(AppSize.primaryButton),
+          foregroundColor: AppColors.navy,
+          textStyle: AppTextStyles.button,
+          side: const BorderSide(color: AppColors.navy, width: 1.5),
+          shape: buttonShape,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(AppSize.minTouch, AppSize.minTouch),
+          foregroundColor: AppColors.navy,
+          textStyle: AppTextStyles.button,
+        ),
+      ),
+
+      // Kolom pencarian dan isian lain memakai latar muted tanpa garis.
+      // Isian formulir yang butuh garis memakai `AppField`.
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.surfaceMuted,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.md,
+        ),
+        labelStyle: AppTextStyles.bodySecondary,
+        hintStyle: AppTextStyles.bodySecondary,
+        border: noBorder,
+        enabledBorder: noBorder,
+        focusedBorder: noBorder,
+        errorStyle: const TextStyle(color: AppColors.errorFg, fontSize: 13),
+      ),
+
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: AppColors.navIndicator,
+        height: 68,
+        elevation: 0,
+        indicatorShape: const StadiumBorder(),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 22,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.navy
+                : AppColors.textSecondary,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => AppTextStyles.code.copyWith(
+            fontSize: 12,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.navy
+                : AppColors.textSecondary,
+          ),
         ),
       ),
       dividerTheme: const DividerThemeData(
@@ -63,106 +149,41 @@ abstract final class AppTheme {
         thickness: 1,
         space: 1,
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.surface,
-        contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.lg, vertical: AppSpace.md),
-        labelStyle: AppTextStyles.bodySecondary,
-        hintStyle: AppTextStyles.bodySecondary,
-        prefixIconColor: AppColors.textSecondary,
-        suffixIconColor: AppColors.textSecondary,
-        border: inputBorder,
-        enabledBorder: inputBorder,
-        disabledBorder: inputBorder,
-        focusedBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(color: AppColors.navy, width: 1.5),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.navy,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-        errorBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(color: AppColors.error),
-        ),
-        focusedErrorBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(color: AppColors.error, width: 1.5),
-        ),
-        errorStyle: AppTextStyles.label.copyWith(color: AppColors.error),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.navy,
-          foregroundColor: AppColors.onNavy,
-          minimumSize: const Size(0, AppSize.minTouch),
-          shape: buttonShape,
-          textStyle: AppTextStyles.bodyStrong,
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.navy,
-          minimumSize: const Size(0, AppSize.minTouch),
-          side: const BorderSide(color: AppColors.navy),
-          shape: buttonShape,
-          textStyle: AppTextStyles.bodyStrong,
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.navy,
-          minimumSize: const Size(0, AppSize.minTouch),
-          textStyle: AppTextStyles.bodyStrong,
-        ),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: AppColors.surfaceMuted,
-        elevation: 0,
-        height: 68,
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => AppTextStyles.label.copyWith(
-            color: states.contains(WidgetState.selected)
-                ? AppColors.navy
-                : AppColors.textSecondary,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w500,
-          ),
-        ),
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? AppColors.navy
-                : AppColors.textSecondary,
-          ),
+        contentTextStyle: const TextStyle(
+          fontFamily: AppTextStyles.fontFamily,
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          color: AppColors.onNavy,
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
         titleTextStyle: AppTextStyles.title,
         contentTextStyle: AppTextStyles.body,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        showDragHandle: true,
+        showDragHandle: false,
         shape: RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.xl),
+          ),
         ),
       ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.textPrimary,
-        contentTextStyle: AppTextStyles.body.copyWith(color: AppColors.onNavy),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.navy,
       ),
-      progressIndicatorTheme:
-          const ProgressIndicatorThemeData(color: AppColors.navy),
     );
   }
 }
