@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../data/repositories/repositories.dart';
 import '../data/repository_exceptions.dart';
+import '../services/connectivity_status.dart';
+import '../services/device_id_store.dart';
 import '../services/session_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
@@ -60,6 +63,47 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await context.read<SessionController>().login(_nik.text, _password.text);
       if (!mounted) return;
+      context.read<ConnectivityStatus>().reportOnline();
+
+      // Satu NIK hanya boleh aktif di satu perangkat.
+      final devices = context.read<SessionDeviceRepository>();
+      final deviceId = await context.read<DeviceIdStore>().read();
+      final nik = _nik.text.trim();
+      final registered = await devices.register(nik, deviceId);
+      if (!mounted) return;
+      if (!registered) {
+        final force = await showDialog<bool>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Akun sedang dipakai'),
+            content: const Text(
+              'NIK ini sedang aktif di perangkat lain. Kalau Anda '
+              'melanjutkan, sesi di perangkat itu akan berakhir.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Gunakan di sini'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        if (force != true) {
+          await context.read<SessionController>().logout();
+          if (!mounted) return;
+          setState(() => _loading = false);
+          return;
+        }
+        await devices.register(nik, deviceId, force: true);
+        if (!mounted) return;
+      }
+
       Navigator.of(context)
           .pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
     } on AuthException catch (e) {
@@ -77,6 +121,9 @@ class _LoginScreenState extends State<LoginScreen> {
           .addPostFrameCallback((_) => _passwordFocus.requestFocus());
     } on RepositoryException catch (e) {
       if (!mounted) return;
+      if (e is DataUnavailableException) {
+        context.read<ConnectivityStatus>().reportOffline();
+      }
       setState(() {
         _loading = false;
         _error = e.message;
@@ -113,7 +160,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: AppSpace.xxl * 2),
+        const Spacer(),
         const Align(
           alignment: Alignment.centerLeft,
           child: StockisiWordmark(),
@@ -137,6 +184,20 @@ class _LoginScreenState extends State<LoginScreen> {
           decoration: const InputDecoration(
             labelText: 'NIK',
             prefixIcon: Icon(Icons.badge_outlined),
+            filled: true,
+            fillColor: AppColors.surface,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+              borderSide: BorderSide(color: AppColors.border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+              borderSide: BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+              borderSide: BorderSide(color: AppColors.navy, width: 1.5),
+            ),
           ),
           onChanged: (_) => _clearError(),
           onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
@@ -155,6 +216,20 @@ class _LoginScreenState extends State<LoginScreen> {
           decoration: InputDecoration(
             labelText: 'Kata sandi',
             prefixIcon: const Icon(Icons.lock_outline_rounded),
+            filled: true,
+            fillColor: AppColors.surface,
+            border: const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+              borderSide: BorderSide(color: AppColors.border),
+            ),
+            enabledBorder: const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+              borderSide: BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+              borderSide: BorderSide(color: AppColors.navy, width: 1.5),
+            ),
             suffixIcon: IconButton(
               tooltip:
                   _obscure ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi',
@@ -182,7 +257,13 @@ class _LoginScreenState extends State<LoginScreen> {
           loading: _loading,
           onPressed: _submit,
         ),
-        const SizedBox(height: AppSpace.xl),
+        const SizedBox(height: AppSpace.lg),
+        const Text(
+          'Hubungi admin gudang bila akun Anda belum aktif.',
+          style: AppTextStyles.code,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: AppSpace.lg),
       ],
     );
   }
