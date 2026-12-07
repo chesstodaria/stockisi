@@ -17,15 +17,22 @@ Syarat minimal ide dari asisten praktikum yang harus tetap terpenuhi oleh aplika
 
 ## 2. Pembagian pekerjaan
 
-Repo ini adalah repo GitHub kelompok, `chesstodaria/Stockish`, yang sudah di-clone ke lokal. Isinya baru dua hal: folder `stockish/` berisi aplikasi lama, dan `README.md` yang praktis kosong. Aplikasi hasil perombakan dibangun sebagai proyek Flutter baru di folder `stockisi/`, berdampingan dengan `stockish/`, dan aplikasi lama dibiarkan utuh.
+Aplikasi ada di repo GitHub `chesstodaria/stockisi` dan menjadi root proyek;
+riwayat pemindahannya dicatat di `docs/PROGRESS.md` bagian "Pindah repo".
+Repo lama `chesstodaria/Stockish` hanya menyimpan aplikasi lama dan tidak
+dipakai lagi. Pembagian berkas per anggota ada di `docs/PEMBAGIAN.md`.
 
-Pengerjaannya bertahap. Tahap sekarang adalah perombakan UI dan alur layar dengan data tiruan. Layer data Supabase (Auth, tabel, Row Level Security, dan fungsi RPC untuk submit) akan dikerjakan anggota kelompok lain setelah tahap ini selesai. Siapa mengerjakan bagian apa belum ditentukan.
+Tahap UI dan layer data Supabase sudah selesai. Ke-13 layar berjalan di atas
+Supabase (Auth, Row Level Security, RPC submit) dengan data tiruan sebagai
+cadangan offline. Serah terima layer data ada di `docs/HANDOFF.md`.
 
-Karena itu, layar tidak boleh tahu dari mana datanya berasal. Hasil tahap ini harus bisa diteruskan oleh orang lain hanya dengan mengganti implementasi repository.
+Layar tetap tidak tahu dari mana datanya berasal. Implementasi repository bisa
+diganti tanpa menyentuh layar; itulah yang dipakai untuk berpindah antara
+Supabase dan data tiruan.
 
 ## 3. Kondisi kode lama di `stockish/`
 
-Kode di folder `stockish/` adalah aplikasi milik anggota kelompok yang dibawa sebagai bahan awal. Kode ini menjadi referensi perilaku dan sumber bagian yang bisa diadaptasi, tetapi tidak dijalankan ulang dan tidak diubah. Fakta yang sudah diperiksa:
+Kode di folder `stockish/` pada repo lama `Stockish` adalah aplikasi milik anggota kelompok yang dibawa sebagai bahan awal. Kode ini menjadi referensi perilaku dan sumber bagian yang bisa diadaptasi, tetapi tidak dijalankan ulang dan tidak diubah. Fakta yang sudah diperiksa:
 
 - Nama package di `pubspec.yaml` adalah `stockflow_mobile`, dan judul aplikasinya masih "StockFlow". Nama produk yang dipakai kelompok adalah **Stockisi**.
 - Polanya MVVM dengan `provider`: screens, viewmodels, repositories, services, dan models.
@@ -66,15 +73,33 @@ Acuan utama cakupan adalah laporan kelompok di `docs/referensi/`, terutama Bab 2
 
 Fitur berikut tidak ada di laporan atau membutuhkan server yang tidak tersedia, jadi tidak dibangun di `stockisi/`:
 
-- kunci dokumen 15 menit beserta timer, reclaim lock, dan validasi lock
 - push monitoring dan sinkronisasi ERP
-- audit log, activity log, dan log debug autentikasi
+- log debug autentikasi
 - layar Performa
 - Print QR, PDF label, dan print via jaringan
 - lampiran kartu stok (3D, engineering drawings, technical info, goods)
-- pengecekan sesi tunggal ke server, polling sesi, idle timeout, dan banner koneksi global
+- polling sesi dan idle timeout
 
 Kondisi tanpa koneksi cukup ditangani sebagai state error di tiap layar yang memuat data.
+
+### 4.4 Fitur operasional tambahan (diputuskan 2026-12-07)
+
+Empat fitur berikut tidak ada di 13 layar Tabel 2.1, tetapi sudah terpasang,
+dipakai layar, dan ditegakkan server. Laporan sudah disusun mengikuti keadaan
+aplikasi ini, jadi fitur **dipertahankan**.
+
+- **Klaim dokumen 5 menit.** Mengurangi dua operator mengerjakan dokumen yang
+  sama. Bukan pengganti pemeriksaan `version` saat submit, karena klaim bisa
+  kedaluwarsa di tengah pekerjaan.
+- **Jejak aktivitas.** Sub-layar Profil → Aktivitas berisi catatan hanya-baca:
+  masuk, keluar, klaim, lepas klaim, submit, dan pindah perangkat.
+- **Satu NIK satu perangkat.** Login dari perangkat baru menawarkan
+  pengambilalihan sesi setelah konfirmasi.
+- **Banner konektivitas** di atas layar saat perangkat offline.
+
+Database mendapat tiga tabel operasional di luar delapan tabel laporan 2.7:
+`audit_events`, `document_claims`, dan `active_sessions`. Rincian ada di
+`docs/HANDOFF.md`.
 
 ## 5. Pengguna dan kondisi kerja
 

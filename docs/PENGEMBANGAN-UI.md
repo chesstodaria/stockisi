@@ -1,21 +1,18 @@
 # Pengembangan UI Stockisi
 
-Backlog perbaikan tampilan. **Belum dijadwalkan** dan tidak boleh dikerjakan
-sebelum Tahap 5 selesai.
+Backlog perbaikan tampilan. Sebagian sudah dikerjakan pada desain ulang
+2026-11-24; yang tersisa: sheet transaksi, Splash, dan Label QR (lihat
+`docs/PROGRESS.md`).
 
 Dokumen ini bukan daftar keinginan. Isinya temuan yang bisa dibuktikan di kode,
 beserta batas yang tidak boleh dilanggar saat mengerjakannya.
 
-## Catatan penting: §2.6 laporan masih kosong
+## Catatan: §2.6 laporan
 
-Laporan kelompok bagian **2.6 "Tampilan Screen"** ternyata belum berisi apa pun;
-hanya judul, langsung disusul §2.7. Jadi belum ada rancangan tampilan resmi yang
-bisa dipakai sebagai acuan visual.
-
-Artinya pekerjaan ini punya dua hasil sekaligus: aplikasi yang lebih enak
-dilihat, **dan** isi untuk §2.6 laporan. Kalau nanti ada anggota yang mengerjakan
-bagian ini, tangkapan layar hasil D1–D4 adalah bahan siap pakai untuk bagian
-tersebut.
+Saat dokumen ini dibuat (2026-11-23), bagian **2.6 "Tampilan Screen"** belum
+berisi apa pun. Laporan versi 2026-11-29 sudah memuatnya, lengkap dengan
+tangkapan layar per layar, jadi tidak ada lagi pekerjaan laporan yang
+tergantung pada backlog ini.
 
 ## Batas keras
 

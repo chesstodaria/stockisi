@@ -188,7 +188,7 @@ Kalau kelompok memutuskan draf pindah ke Supabase (misalnya sebagai transaksi
 - Belum ada trigger yang menolak `stocks.quantity < 0` selain check constraint
   dan validasi RPC.
 - Riwayat audit tidak punya pembersihan/retensi.
-- Uji otomatis (135 test) memakai repository tiruan. Tidak ada test integrasi
+- Uji otomatis (139 test) memakai repository tiruan. Tidak ada test integrasi
   yang memanggil Supabase, supaya CI tidak butuh kredensial dan jaringan.
   Perubahan RPC/RLS harus diuji manual (langkah di `docs/DEMO.md`).
 

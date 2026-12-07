@@ -426,6 +426,12 @@ Dikerjakan sebelum presentasi progress. Tidak ada perubahan pada layar.
 
 Laporan diekstrak dengan PyMuPDF (`python -m pip install pymupdf pypdf`) supaya bisa diaudit isinya, bukan hanya judulnya.
 
+> Catatan 2026-12-07: temuan di bawah berlaku untuk PDF versi 2026-11-23.
+> PDF sekarang (45 halaman, diperbarui 2026-11-29) sudah memuat §2.6 dengan
+> sub-bagian per layar, Bab 3-5, serta bagian autentikasi dan sesi. Dua celah
+> pertama di bagian "Celah" sudah tertutup, dan keputusan draf sudah diambil
+> (perangkat).
+
 **Yang terkonfirmasi cocok dengan `docs/CONTEXT.md`:**
 
 - §2.4 menyebut eksplisit "Tabel 2.1 memuat 13 screen". Rujukan `CONTEXT` §4.1 sudah benar, tidak perlu diperbaiki.
@@ -435,7 +441,7 @@ Laporan diekstrak dengan PyMuPDF (`python -m pip install pymupdf pypdf`) supaya 
 - §2.2.5: QR berisi kode barang, satuan, kode gudang; hanya tampil di layar, tanpa pencetakan.
 - §2.2.6: riwayat hanya transaksi Submitted, badge RCV/INT, detail memuat operator pemroses.
 - §2.5: alur Receiving, Intransit, dan Pengecekan Stok sesuai `CONTEXT` §7.
-- Tidak ada satu pun kata "lock", "audit", "push", atau "15 menit" di seluruh laporan. Jadi pembuangan fitur di `CONTEXT` §4.3 memang sesuai laporan, bukan menyimpang darinya.
+- Pada versi laporan 2026-11-23, tidak ada satu pun kata "lock", "audit", "push", atau "15 menit" di seluruh laporan. Pembuangan fitur di `CONTEXT` §4.3 saat itu sesuai laporan. (Versi 2026-11-29 sudah memuat bagian sesi; lihat catatan di atas.)
 
 **Celah di laporan yang perlu ditutup:**
 
@@ -578,10 +584,11 @@ belum digambar ulang tinggal sheet, Splash, dan Label QR.
   Supabase Auth lewat email internal `nik@stockisi.local`, menolak akun
   nonaktif dengan kode `inactive`.
 
-### Fitur yang masuk di luar CONTEXT 4.3
+### Fitur operasional tambahan (dipertahankan)
 
-Penggabungan repo membawa empat fitur yang di CONTEXT 4.3 disebut tidak
-dibawa, tetapi sudah terpasang, dipakai layar, dan ditegakkan server:
+Penggabungan repo membawa empat fitur di luar 13 layar Tabel 2.1. Pemilik repo
+memutuskan mempertahankannya pada 2026-12-07 karena laporan sudah disusun
+mengikuti keadaan aplikasi sekarang. Catatannya dipindah ke `CONTEXT` 4.4.
 
 | Fitur | Berkas |
 | :--- | :--- |
@@ -590,9 +597,9 @@ dibawa, tetapi sudah terpasang, dipakai layar, dan ditegakkan server:
 | Satu NIK satu perangkat | `session_device_repository.dart`, `login_screen.dart`, `active_sessions` |
 | Banner konektivitas | `connectivity_status.dart`, `connectivity_banner.dart` |
 
-Ini menyimpang dari teks laporan, yang tidak menyebut kunci, audit, atau sesi
-tunggal. Keputusan mempertahankan atau membuangnya ada di pemilik repo
-(pertanyaan terbuka).
+Ini tidak bertentangan dengan laporan terbaru, yang sudah memuat bagian
+autentikasi dan sesi. Fitur yang tidak disebut laporan (klaim dokumen dan jejak
+aktivitas) tetap dipertahankan sesuai keputusan 2026-12-07.
 
 ### Temuan dan perbaikan 2026-12-07
 
@@ -669,7 +676,7 @@ di atas. Alur login lewat UI belum ditelusuri otomatis; pemulihan sesi sudah.
 - Draf disimpan di perangkat lewat `flutter_secure_storage`, dipisah per NIK. Ini mengikuti teks laporan ("tersimpan sebagai draf di perangkat") dan membuat draf bertahan setelah app ditutup. Kalau kelompok memilih draf di Supabase, hanya implementasi `DraftRepository` dan `main.dart` yang berubah.
 - Profil rekan satu gudang boleh dibaca (`0007`) supaya nama dan NIK operator pemroses muncul di riwayat, kartu stok, dan klaim. Profil gudang lain tetap tertutup.
 - Login memakai Edge Function yang memetakan NIK ke email internal `nik@stockisi.local`. Klien tidak pernah tahu email mana yang terdaftar, dan pesan NIK salah = kata sandi salah tetap satu.
-- Klaim dokumen 5 menit, jejak aktivitas, sesi satu perangkat, dan banner konektivitas dipertahankan karena sudah dipakai layar dan ditegakkan server, walaupun CONTEXT 4.3 menyebutnya tidak dibawa. Keputusan akhir ada di pemilik repo.
+- Klaim dokumen 5 menit, jejak aktivitas, sesi satu perangkat, dan banner konektivitas dipertahankan karena sudah dipakai layar dan ditegakkan server. Diputuskan 2026-12-07 karena laporan mengikuti keadaan ini; rincian di CONTEXT 4.4.
 
 ## Jawaban pertanyaan Tahap 0 (dijawab 2026-11-21)
 
@@ -680,14 +687,8 @@ di atas. Alur login lewat UI belum ditelusuri otomatis; pemulihan sesi sudah.
 
 ## Pertanyaan terbuka untuk pemilik repo
 
-1. **Fitur di luar laporan.** Klaim dokumen 5 menit, jejak aktivitas, sesi satu
-   perangkat, dan banner konektivitas sudah terpasang, tetapi CONTEXT 4.3
-   menyebutnya tidak dibawa dan laporan tidak menyebutnya. Pilihan:
-   - **Pertahankan** (usulan): laporan bagian implementasi menyebutnya sebagai
-     tambahan operasional, dan demo menunjukkannya.
-   - **Buang:** hapus empat berkas layanan, panggilan di layar, migrasi klaim/
-     audit/sesi, dan test terkait. Alur utama tidak terpengaruh.
-   Dampak: pilihan ini mengubah cakupan dan isi laporan, bukan layar utama.
+Tidak ada. Pertanyaan fitur operasional tambahan dijawab 2026-12-07:
+dipertahankan karena laporan sudah disusun mengikuti keadaan aplikasi sekarang.
 
 ## Usulan yang belum dibangun
 

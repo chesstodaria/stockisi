@@ -1,8 +1,11 @@
 # Kondisi Data untuk Tangkapan Layar
 
-Dipakai untuk mengisi laporan bagian 2.6 "Tampilan Screen", yang sampai
-sekarang masih kosong. Ambil dengan jendela selebar **390 x 844** (mode HP
-DevTools), login sebagai **Budi Santoso (`210457`, sandi `stockisi123`)**,
+Dipakai kalau tangkapan layar laporan perlu diperbarui atau diambil ulang.
+Laporan versi 2026-11-29 sudah memuat bagian 2.6 dengan tangkapan layar per
+layar; daftar ini memastikan kondisi datanya bisa diulang persis.
+
+Ambil dengan jendela selebar **390 x 844** (mode HP DevTools), login sebagai
+**Budi Santoso (`210457`, sandi `stockisi123`)**,
 kecuali disebut lain.
 
 Supaya hasilnya bisa diulang, pakai mode tiruan:
