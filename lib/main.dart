@@ -18,11 +18,12 @@ import 'services/session_store.dart';
 
 /// Titik komposisi. Satu-satunya tempat memilih sumber data.
 ///
-/// Bawaan masih data tiruan. Untuk memakai Supabase:
-///   flutter run --dart-define=STOCKISI_USE_SUPABASE=true
+/// Bawaan memakai Supabase. Untuk demo tanpa internet, kembali ke data
+/// tiruan:
+///   flutter run --dart-define=STOCKISI_USE_SUPABASE=false
 ///
-/// Data tiruan sengaja dipertahankan supaya demo tetap bisa jalan tanpa
-/// internet kalau Supabase bermasalah.
+/// Data tiruan sengaja dipertahankan supaya demo tetap bisa jalan kalau
+/// Supabase bermasalah.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 

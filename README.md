@@ -5,8 +5,9 @@ Stok, Label QR, dan Riwayat transaksi. Proyek kelompok mata kuliah Teknologi
 Berkas, Kelas B.
 
 Dokumen proyek ada di folder [`docs/`](docs/), aturan kerja untuk agen AI ada di
-[`AGENTS.md`](AGENTS.md), dan pembagian berkas per anggota ada di
-[`docs/PEMBAGIAN.md`](docs/PEMBAGIAN.md).
+[`AGENTS.md`](AGENTS.md), pembagian berkas per anggota ada di
+[`docs/PEMBAGIAN.md`](docs/PEMBAGIAN.md), dan serah terima layer data ada di
+[`docs/HANDOFF.md`](docs/HANDOFF.md).
 
 ## Menjalankan
 
@@ -18,22 +19,27 @@ flutter pub get
 flutter run -d chrome
 ```
 
-Bawaan memakai repository tiruan di memori (`lib/data/mock/`), jadi tidak butuh
-internet. Untuk memakai Supabase:
+Bawaan memakai **Supabase** (`lib/config/supabase_config.dart`), jadi butuh
+internet. Untuk demo tanpa internet, kembali ke repository tiruan di memori:
 
 ```bash
-flutter run -d chrome --dart-define=STOCKISI_USE_SUPABASE=true
+flutter run -d chrome --dart-define=STOCKISI_USE_SUPABASE=false
 ```
 
 Target lain: `flutter run -d windows`, atau emulator Android
-(`flutter emulators --launch Medium_Tablet`).
+(`flutter emulators --launch Medium_Tablet`). Scan QR butuh kamera; di browser
+`mobile_scanner` memuat pustaka ZXing dari CDN, jadi scan di web juga butuh
+internet.
 
 ## Memeriksa
 
 ```bash
 flutter analyze     # harus "No issues found!"
-flutter test        # 135 test
+flutter test        # 139 test
 ```
+
+Uji otomatis memakai repository tiruan. Perubahan pada RPC, RLS, atau Edge
+Function diuji manual dengan langkah di `docs/DEMO.md`.
 
 ## Akun demo
 
@@ -46,12 +52,27 @@ Kata sandi semua akun: `stockisi123`.
 | `220118` | Siti Rahmawati | WH02 Gudang Barang Jadi Pasuruan | aktif |
 | `198803` | Agus Prasetyo | WH01 | nonaktif |
 
+## Backend
+
+Project Supabase: `btbwmdzffjquhfgvuesb` (region Singapore).
+
+```text
+supabase/
+├── migrations/            skema, RLS, RPC, seed (0001-0007)
+└── functions/login/       NIK + kata sandi -> sesi Supabase Auth
+```
+
+Anon key di `lib/config/supabase_config.dart` memang publik; yang membatasi
+akses adalah RLS. **Service role key tidak boleh masuk repo.** Cara menerapkan
+migrasi, mendeploy Edge Function, dan pemetaan tabel ada di
+[`docs/HANDOFF.md`](docs/HANDOFF.md).
+
 ## Struktur
 
 ```text
 lib/
 ├── main.dart              titik komposisi, satu-satunya tempat memilih
-│                          sumber data (tiruan atau Supabase)
+│                          sumber data (Supabase atau tiruan)
 ├── app.dart               MaterialApp + MultiProvider + locale id
 ├── config/                konfigurasi Supabase
 ├── models/                bentuk data, mengikuti tabel laporan bagian 2.7
@@ -72,16 +93,13 @@ lib/
 Layar tidak tahu dari mana datanya berasal. `main.dart` yang memilih, lewat
 flag `STOCKISI_USE_SUPABASE`.
 
-`supabase/` berisi migrasi SQL (skema, RLS, RPC `submit_transaction`) dan Edge
-Function `login` yang menerjemahkan NIK menjadi sesi Supabase Auth.
-
 ## Package
 
 | Package | Dipakai untuk |
 | :--- | :--- |
 | `provider` | state management, sama dengan aplikasi lama |
 | `flutter_localizations` | locale `id` |
-| `flutter_secure_storage` | menyimpan sesi di perangkat |
+| `flutter_secure_storage` | sesi dan draf di perangkat |
 | `mobile_scanner` | memindai QR barang |
 | `barcode` | menggambar QR di layar Label QR |
 | `intl` | format tanggal dan angka |

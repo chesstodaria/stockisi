@@ -12,7 +12,8 @@
 | Perapian environment dan dokumen | Selesai (2026-11-23) | menyusul |
 | Tahap 4: Kartu Stok dan Label QR | Selesai (2026-11-23), menunggu persetujuan | menyusul |
 | Tahap 5: Riwayat | Selesai (2026-11-23), menunggu persetujuan | menyusul |
-| Tahap 6: Pemeriksaan menyeluruh dan serah terima | Belum mulai | |
+| Layer data Supabase | Selesai (2026-11-29), dirapikan 2026-12-07 | `e7955ad` dan seterusnya |
+| Tahap 6: Pemeriksaan menyeluruh dan serah terima | Selesai (2026-12-07) | menyusul |
 
 Catatan persiapan (diperbarui 2026-11-23): `.gitignore` root semula meng-ignore `CLAUDE.md`, `docs/CONTEXT.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, dan `docs/referensi/`. Entri itu tidak pernah cocok dengan path sebenarnya, sehingga dokumen justru tidak terlindungi dan muncul sebagai untracked. Karena repo ini proyek kelompok, keputusan diubah: **semua dokumen di `docs/` sekarang di-track dan dibagi ke anggota**. `.gitignore` root hanya berisi artefak lokal. `stockish/.gitignore` tidak disentuh.
 
@@ -560,6 +561,83 @@ pada judul bagiannya (`SectionHeader`), dan seluruh layar turunan otomatis
 mewarisi tema baru (sudut, warna, tipografi, tinggi tombol). Yang benar-benar
 belum digambar ulang tinggal sheet, Splash, dan Label QR.
 
+## Layer data Supabase (2026-11-29, dirapikan 2026-12-07)
+
+### Yang dibangun
+
+- Tujuh repository Supabase di `lib/data/supabase/` (auth, dokumen, transaksi,
+  kartu stok, audit, klaim dokumen, sesi perangkat) dan
+  `LocalDraftRepository` di `lib/data/local/`.
+- `lib/main.dart` memilih implementasi lewat `STOCKISI_USE_SUPABASE`.
+  Sejak 2026-12-07 nilai bawaannya `true`; data tiruan tetap ada sebagai
+  cadangan offline.
+- `supabase/migrations/0001`-`0008`: skema 11 tabel, RLS per gudang, fungsi
+  bantu di schema `private`, RPC `claim_document`, `release_document`,
+  `start_session`, `submit_transaction`, seed akun dan data demo.
+- `supabase/functions/login/index.ts`: menukar NIK + kata sandi menjadi sesi
+  Supabase Auth lewat email internal `nik@stockisi.local`, menolak akun
+  nonaktif dengan kode `inactive`.
+
+### Fitur yang masuk di luar CONTEXT 4.3
+
+Penggabungan repo membawa empat fitur yang di CONTEXT 4.3 disebut tidak
+dibawa, tetapi sudah terpasang, dipakai layar, dan ditegakkan server:
+
+| Fitur | Berkas |
+| :--- | :--- |
+| Klaim dokumen 5 menit | `document_claim_repository.dart`, `supabase_document_claim_repository.dart`, `transaction_detail_screen.dart`, migrasi 0004 |
+| Jejak aktivitas (audit) | `audit_repository.dart`, `activity_screen.dart`, `audit_events` |
+| Satu NIK satu perangkat | `session_device_repository.dart`, `login_screen.dart`, `active_sessions` |
+| Banner konektivitas | `connectivity_status.dart`, `connectivity_banner.dart` |
+
+Ini menyimpang dari teks laporan, yang tidak menyebut kunci, audit, atau sesi
+tunggal. Keputusan mempertahankan atau membuangnya ada di pemilik repo
+(pertanyaan terbuka).
+
+### Temuan dan perbaikan 2026-12-07
+
+1. **Nama operator kosong di riwayat.** Policy `profiles` hanya mengizinkan
+   membaca profil sendiri, sehingga join `profiles` pada transaksi operator
+   lain mengembalikan null. Diuji lewat REST: 4 dari 5 transaksi tampil tanpa
+   nama/NIK. Diperbaiki dengan `0007_profiles_read_warehouse.sql` (profil rekan
+   satu gudang boleh dibaca). Sesudah migrasi kelima transaksi membawa nama.
+2. **Draf hilang saat halaman dimuat ulang.** `LocalDraftRepository` semula
+   hanya menyimpan di memori. Sekarang disimpan di `flutter_secure_storage`
+   per NIK, dengan `DraftStorage` yang bisa diganti di test. Ada 4 test baru di
+   `test/local_draft_repository_test.dart`.
+3. **Tidak ada dokumen demo batas stok.** Seed Supabase memberi gas argon saldo
+   24 TBG, sedangkan dokumen INT-nya hanya meminta 10. Ditambahkan
+   `0008_demo_stock_limit.sql` (`BON-2611-0018`, minta 30 TBG) supaya cabang
+   "stok tidak cukup" bisa didemokan.
+4. `SupabaseConfig.enabled` diubah dari `false` menjadi `true`, sesuai catatan
+   lama "setelah semua repository siap".
+
+### Verifikasi 2026-12-07
+
+| Pemeriksaan | Hasil |
+| :--- | :--- |
+| `flutter analyze` | No issues found! |
+| `flutter test` | 139 test lulus (135 + 4 test draf) |
+| Login Edge Function (HTTP) | 200, mengembalikan access/refresh token dan profil Budi |
+| Baca dokumen, riwayat, kartu stok lewat REST + JWT | Bentuk data cocok dengan `_select` repository; nama operator muncul setelah 0007 |
+| `claim_document` | `granted: true` untuk Budi, kedaluwarsa 5 menit |
+| `submit_transaction` RCV lengkap (dokumen uji) | Stok 50 → 60, dokumen SUBMITTED versi 1, item COMPLETE, klaim terhapus |
+| INT melebihi stok | Ditolak 400 `RULES_NOT_MET: stok item ... tidak cukup` |
+| Submit keep-open | Dokumen tetap OPEN versi 1, `processed_quantity` bertambah, `closed_document = false` |
+| Data uji dibersihkan | Dokumen/barang/transaksi uji dihapus, sequence dikembalikan |
+| Pemulihan sesi di browser | Sesi Supabase + NIK di penyimpanan perangkat → app langsung ke `#/beranda` tanpa lewat Login |
+
+Data uji memakai dokumen `TST-*` dan barang `TST-9001` yang dibuat khusus,
+lalu dihapus. Data demo tidak tersentuh.
+
+### Yang tidak bisa diverifikasi di mesin ini
+
+Otomasi browser tidak bisa mengetik ke kolom Flutter berbasis canvas (nilai
+DOM tidak sampai ke `TextEditingController` untuk kolom kata sandi), dan
+jendela browser tidak bisa ditangkap layarnya. Karena itu alur layar setelah
+login diuji lewat widget test, sedangkan kontrak Supabase diuji lewat REST/RPC
+di atas. Alur login lewat UI belum ditelusuri otomatis; pemulihan sesi sudah.
+
 ## Keputusan teknis
 
 - Logo: wordmark teks "Stockisi" + ikon `inventory_2` di kotak navy (`StockisiWordmark`). Ikon launcher tetap bawaan Flutter. Diganti kalau logo resmi ada.
@@ -587,6 +665,11 @@ belum digambar ulang tinggal sheet, Splash, dan Label QR.
 - Nomor surat jalan diisi di Ringkasan, bukan Detail. Alasan: laporan Tabel 2.1 nomor 6.
 - Baris mutasi kartu stok membawa NIK operator. Alasan: laporan 2.2.4.
 - Paket QR: kode lama memakai `barcode` lewat `pdf`. Untuk tampilan di layar tanpa package tambahan, rencananya `barcode` dipakai untuk membangkitkan matriks QR lalu digambar dengan `CustomPainter`. Dipastikan di Tahap 1 dengan membaca API package-nya.
+- Bawaan `STOCKISI_USE_SUPABASE` diubah ke `true` (2026-12-07) setelah seluruh repository Supabase dan migrasinya terpasang. Data tiruan tetap menjadi cadangan offline.
+- Draf disimpan di perangkat lewat `flutter_secure_storage`, dipisah per NIK. Ini mengikuti teks laporan ("tersimpan sebagai draf di perangkat") dan membuat draf bertahan setelah app ditutup. Kalau kelompok memilih draf di Supabase, hanya implementasi `DraftRepository` dan `main.dart` yang berubah.
+- Profil rekan satu gudang boleh dibaca (`0007`) supaya nama dan NIK operator pemroses muncul di riwayat, kartu stok, dan klaim. Profil gudang lain tetap tertutup.
+- Login memakai Edge Function yang memetakan NIK ke email internal `nik@stockisi.local`. Klien tidak pernah tahu email mana yang terdaftar, dan pesan NIK salah = kata sandi salah tetap satu.
+- Klaim dokumen 5 menit, jejak aktivitas, sesi satu perangkat, dan banner konektivitas dipertahankan karena sudah dipakai layar dan ditegakkan server, walaupun CONTEXT 4.3 menyebutnya tidak dibawa. Keputusan akhir ada di pemilik repo.
 
 ## Jawaban pertanyaan Tahap 0 (dijawab 2026-11-21)
 
@@ -597,22 +680,31 @@ belum digambar ulang tinggal sheet, Splash, dan Label QR.
 
 ## Pertanyaan terbuka untuk pemilik repo
 
-Tidak ada.
+1. **Fitur di luar laporan.** Klaim dokumen 5 menit, jejak aktivitas, sesi satu
+   perangkat, dan banner konektivitas sudah terpasang, tetapi CONTEXT 4.3
+   menyebutnya tidak dibawa dan laporan tidak menyebutnya. Pilihan:
+   - **Pertahankan** (usulan): laporan bagian implementasi menyebutnya sebagai
+     tambahan operasional, dan demo menunjukkannya.
+   - **Buang:** hapus empat berkas layanan, panggilan di layar, migrasi klaim/
+     audit/sesi, dan test terkait. Alur utama tidak terpengaruh.
+   Dampak: pilihan ini mengubah cakupan dan isi laporan, bukan layar utama.
 
 ## Usulan yang belum dibangun
 
-- Perbaikan tampilan (design pass). Rincian, batas, dan urutannya ada di `docs/PENGEMBANGAN-UI.md`. **Jangan dikerjakan sebelum Tahap 5 selesai** dan sebelum pemilik repo menyetujui.
+- Perbaikan tampilan (design pass). Rincian, batas, dan urutannya ada di `docs/PENGEMBANGAN-UI.md`. Belum dijadwalkan.
+- Skrip reset data demo Supabase. Sekarang kondisi awal hanya dijamin di mode
+  tiruan; mengembalikan Supabase ke kondisi seed butuh SQL manual karena saldo
+  dihitung dari riwayat.
 
 ## Catatan untuk anggota yang mengerjakan layer data
 
-- Kode lama tidak menghitung sisa kuantitas di klien; dulu itu tugas backend. Di Stockisi, kontrak repository dokumen harus mengembalikan item yang sudah berisi sisa, dan RPC submit perlu menghitung ulang sisa di sisi database.
-- Validasi stok tersedia untuk INT di kode lama hanya di klien. Di Supabase perlu ditegakkan juga di RPC submit.
-- Tempat menyimpan draf masih menunggu keputusan kelompok (CONTEXT 8).
-- Untuk pindah ke Supabase: buat lima kelas yang mengimplementasikan kontrak di `lib/data/repositories/`, lalu ganti pembuatan `Repositories` di `main.dart`. Janji tiap method tertulis di dokumentasi kontraknya.
-- `TransactionRepository.submit` harus atomik (satu RPC): cek status, cek `basedOnVersion`, cek aturan (`transaction_rules.dart`), update stok, catat mutasi, simpan transaksi, naikkan versi dokumen, hapus draf.
-- `ReferenceDocument.version` belum ada di tabel laporan 2.7; perlu kolom di `reference_documents` (atau padanannya, misalnya `updated_at`).
-- `ReferenceDocumentItem.processedQuantity` = kolom "kuantitas terverifikasi" di `reference_document_items`.
-- `SessionStore` hanya dipakai implementasi tiruan. Dengan Supabase, `AuthRepository.restoreSession` bisa memakai sesi `supabase_flutter`, tetapi tetap harus mengembalikan null untuk akun nonaktif (`profiles.is_active`).
-- Transaksi menyimpan baris item yang ditandai "Tidak tersedia" dengan kuantitas 0 dan `markedUnavailable = true`; tidak ada mutasi stok untuk baris itu. Tabel `transaction_items` perlu kolom penanda ini.
-- Nomor surat jalan vendor disimpan per transaksi (`transactions`), bukan per dokumen, karena satu PO bisa diterima dalam beberapa pengiriman.
-- Login memakai NIK, sedangkan Supabase Auth memakai email/telepon. Perlu pemetaan NIK → akun Auth (misalnya email sintetis per NIK atau RPC lookup) tanpa membedakan pesan "NIK tidak terdaftar" dan "sandi salah".
+Layer data **sudah dikerjakan** dan terpasang di project `btbwmdzffjquhfgvuesb`.
+Serah terima lengkap ada di [`docs/HANDOFF.md`](HANDOFF.md): isi migrasi, cara
+deploy Edge Function, janji tiap kontrak, aturan yang ditegakkan RPC, pemetaan
+tabel, RLS, dan batas yang masih ada.
+
+Dua catatan lama yang sudah tidak berlaku:
+
+- Tempat draf sudah diputuskan: di perangkat, per NIK (lihat Keputusan teknis).
+- `ReferenceDocument.version` sudah ada di tabel `reference_documents`, di luar
+  delapan tabel laporan 2.7.

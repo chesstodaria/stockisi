@@ -18,9 +18,11 @@ abstract final class SupabaseConfig {
         'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ0YndtZHpmZmpxdWhmZ3Z1ZXNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1OTg2OTMsImV4cCI6MjExMTE3NDY5M30.2v3JVcUEi1NG2rueEWlTHIsC6zc5yeHE4NKvylTkkSg',
   );
 
-  /// Setelah semua repository Supabase siap, nilai bawaan diubah ke true.
+  /// Bawaan memakai Supabase. Untuk demo tanpa internet, jalankan dengan
+  /// `--dart-define=STOCKISI_USE_SUPABASE=false` supaya kembali ke data
+  /// tiruan di memori.
   static const enabled = bool.fromEnvironment(
     'STOCKISI_USE_SUPABASE',
-    defaultValue: false,
+    defaultValue: true,
   );
 }

@@ -146,7 +146,7 @@ Perjalanan operator dikelompokkan per babak. Kolom "Kalau tidak mulus" berisi ca
 
 Delapan tabel rancangan di laporan bagian 2.7 menjadi acuan bentuk data: `warehouses`, `profiles`, `items`, `stocks`, `reference_documents`, `reference_document_items`, `transactions`, dan `transaction_items`. Model di app mengikuti bentuk itu supaya nanti mudah dipetakan ke Supabase.
 
-Satu hal belum diputuskan kelompok, yaitu tempat menyimpan draf. Pilihan pertama sesuai teks laporan, yaitu draf disimpan di perangkat. Pilihan kedua, draf disimpan di Supabase sebagai transaksi berstatus `DRAFT`. Pilihan kedua membuat CRUD-nya jelas terjadi di database sehingga syarat matkul lebih aman terpenuhi. Tampilan dan alur layar sama untuk kedua pilihan, jadi keputusan ini tidak menghalangi tahap UI.
+Tempat menyimpan draf sudah diputuskan: **di perangkat**, per NIK, seperti teks laporan. Implementasinya `LocalDraftRepository` di atas `flutter_secure_storage`, sehingga draf bertahan setelah app ditutup. Pilihan lain (draf di Supabase sebagai transaksi `DRAFT`) tetap terbuka, tetapi memerlukan perubahan pada laporan; tampilan dan alur layar sama untuk kedua pilihan.
 
 ## 9. Arah desain
 
