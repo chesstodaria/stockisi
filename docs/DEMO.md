@@ -18,7 +18,12 @@ cd "D:\2. coolyeah\semester 5\tekber\project baru\stockisi"
 flutter pub get
 flutter analyze          # harus "No issues found!"
 flutter test             # 139 test
+
+# saat mengembangkan (debug, lebih lambat tapi ada hot reload)
 flutter run -d chrome
+
+# saat presentasi (release, jauh lebih mulus, tanpa hot reload)
+flutter run -d chrome --release
 ```
 
 Kalau Chrome bermasalah, cadangan: `flutter run -d edge` atau
@@ -53,7 +58,7 @@ Semua nomor di bawah milik WH01, jadi terlihat oleh Budi dan Rina.
 | `PO-2611-0043` | RCV dengan progres Partial "3 dari 5 item terpenuhi"; sisa BRG-0012 24 PCS dan BRG-0015 60 SAK |
 | `PO-2611-0046` | RCV baru, dipakai untuk "dokumen sudah diproses operator lain" |
 | `BON-2611-0014` | INT baru, 4 item |
-| `BON-2611-0012` | INT dengan progres Partial "2 dari 4 item terpenuhi" |
+| `BON-2611-0012` | INT dengan progres Partial (1 dari 4 item sudah Selesai; BRG-0012 tersisa 8) |
 | `BON-2611-0018` | INT batas stok: gas argon diminta 30 TBG, saldo 24 TBG |
 
 Dokumen gudang lain: `PO-2611-0052` milik WH02. Tidak akan muncul untuk Budi.
