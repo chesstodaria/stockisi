@@ -12,8 +12,8 @@
 | Perapian environment dan dokumen | Selesai (2026-11-23) | menyusul |
 | Tahap 4: Kartu Stok dan Label QR | Selesai (2026-11-23), menunggu persetujuan | menyusul |
 | Tahap 5: Riwayat | Selesai (2026-11-23), menunggu persetujuan | menyusul |
-| Layer data Supabase | Selesai (2026-11-29), dirapikan 2026-12-07 | `e7955ad` dan seterusnya |
-| Tahap 6: Pemeriksaan menyeluruh dan serah terima | Selesai (2026-12-07) | menyusul |
+| Layer data Supabase | Selesai (2026-11-29), dirapikan 2026-12-07 | `e7955ad` s.d. `e4ad295` |
+| Tahap 6: Pemeriksaan menyeluruh dan serah terima | Selesai (2026-12-07) | `e4ad295` |
 
 Catatan persiapan (diperbarui 2026-11-23): `.gitignore` root semula meng-ignore `CLAUDE.md`, `docs/CONTEXT.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, dan `docs/referensi/`. Entri itu tidak pernah cocok dengan path sebenarnya, sehingga dokumen justru tidak terlindungi dan muncul sebagai untracked. Karena repo ini proyek kelompok, keputusan diubah: **semua dokumen di `docs/` sekarang di-track dan dibagi ke anggota**. `.gitignore` root hanya berisi artefak lokal. `stockish/.gitignore` tidak disentuh.
 
