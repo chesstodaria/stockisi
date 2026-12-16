@@ -47,7 +47,7 @@ class InsetDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Padding(
       padding: EdgeInsets.only(left: AppSpace.lg),
-      child: Divider(height: 1),
+      child: Divider(height: AppSize.hairline),
     );
   }
 }

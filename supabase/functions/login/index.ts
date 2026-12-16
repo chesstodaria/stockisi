@@ -121,6 +121,10 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     // 7. Kirim hasil login
+    //
+    // Jejak audit `login` sengaja tidak ditulis di sini: penulisan audit
+    // terjadi di RPC `start_session`, yang dipanggil aplikasi tepat setelah
+    // fungsi ini mengembalikan sesi. Lihat supabase/migrations/0011.
     return json(
       {
         access_token: signIn.session.access_token,

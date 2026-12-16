@@ -196,7 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-              borderSide: BorderSide(color: AppColors.navy, width: 1.5),
+              borderSide: BorderSide(color: AppColors.navy, width: AppBorder.width),
             ),
           ),
           onChanged: (_) => _clearError(),
@@ -228,7 +228,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             focusedBorder: const OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-              borderSide: BorderSide(color: AppColors.navy, width: 1.5),
+              borderSide: BorderSide(color: AppColors.navy, width: AppBorder.width),
             ),
             suffixIcon: IconButton(
               tooltip:

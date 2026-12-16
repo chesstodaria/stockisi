@@ -1,7 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stockisi/data/mock/mock_repositories.dart';
 import 'package:stockisi/data/mock/mock_seed.dart';
+import 'package:stockisi/data/repositories/session_device_repository.dart';
+import 'package:stockisi/data/repository_exceptions.dart';
 import 'package:stockisi/models/document_claim.dart';
+import 'package:stockisi/services/device_id_store.dart';
+import 'package:stockisi/services/session_controller.dart';
 
 void main() {
   group('klaim dokumen', () {
@@ -141,4 +145,75 @@ void main() {
           isTrue);
     });
   });
+
+  group('logout melepas sesi perangkat', () {
+    test('perangkat pemegang sesi dilepas saat logout', () async {
+      final backend = createSeededBackend(latency: Duration.zero);
+      final repos = createMockRepositories(backend);
+      final controller = SessionController(
+        repos.auth,
+        repos.sessionDevices,
+        DeviceIdStore.fixed('device-a'),
+      );
+
+      await controller.login(MockNik.budi, kMockPassword);
+      await repos.sessionDevices.register(MockNik.budi, 'device-a');
+
+      await controller.logout();
+
+      expect(controller.isSignedIn, isFalse);
+      expect(backend.sessionDevices.containsKey(MockNik.budi), isFalse);
+    });
+
+    test('logout dari perangkat lain tidak mengeluarkan perangkat aktif',
+        () async {
+      final backend = createSeededBackend(latency: Duration.zero);
+      final repos = createMockRepositories(backend);
+      final controller = SessionController(
+        repos.auth,
+        repos.sessionDevices,
+        DeviceIdStore.fixed('device-b'),
+      );
+
+      await repos.sessionDevices.register(MockNik.budi, 'device-a');
+      await controller.login(MockNik.budi, kMockPassword);
+
+      await controller.logout();
+
+      expect(controller.isSignedIn, isFalse);
+      expect(backend.sessionDevices[MockNik.budi], 'device-a');
+    });
+
+    test('sesi lokal tetap kosong saat pelepasan sesi gagal', () async {
+      final backend = createSeededBackend(latency: Duration.zero);
+      final repos = createMockRepositories(backend);
+      final controller = SessionController(
+        repos.auth,
+        _FailingDevices(),
+        DeviceIdStore.fixed('device-a'),
+      );
+
+      await repos.auth.login(MockNik.budi, kMockPassword);
+      await controller.restore();
+
+      await controller.logout();
+
+      expect(controller.isSignedIn, isFalse);
+    });
+  });
+}
+
+/// Repository sesi perangkat yang selalu gagal, untuk memastikan logout lokal
+/// tidak ikut gagal.
+class _FailingDevices implements SessionDeviceRepository {
+  @override
+  Future<String?> activeDevice(String nik) async => null;
+
+  @override
+  Future<bool> register(String nik, String deviceId, {bool force = false}) async =>
+      true;
+
+  @override
+  Future<void> unregister(String nik, String deviceId) async =>
+      throw const DataUnavailableException();
 }

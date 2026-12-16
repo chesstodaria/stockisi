@@ -31,8 +31,8 @@ class AppPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: dense ? AppSpace.sm : AppSpace.sm + 2,
-        vertical: dense ? 3 : AppSpace.xs + 1,
+        horizontal: dense ? AppSpace.sm : AppSpace.gap,
+        vertical: dense ? AppSpace.pillDense : AppSpace.pill,
       ),
       decoration: BoxDecoration(
         color: background,
@@ -42,7 +42,7 @@ class AppPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: dense ? 13 : 14, color: foreground),
+            Icon(icon, size: dense ? AppSize.iconXxs : AppSize.iconXs, color: foreground),
             const SizedBox(width: AppSpace.xs),
           ],
           Flexible(

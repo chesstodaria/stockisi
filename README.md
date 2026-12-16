@@ -35,7 +35,7 @@ internet.
 
 ```bash
 flutter analyze     # harus "No issues found!"
-flutter test        # 139 test
+flutter test        # 143 test
 ```
 
 Uji otomatis memakai repository tiruan. Perubahan pada RPC, RLS, atau Edge
@@ -58,7 +58,7 @@ Project Supabase: `btbwmdzffjquhfgvuesb` (region Singapore).
 
 ```text
 supabase/
-├── migrations/            skema, RLS, RPC, seed (0001-0007)
+├── migrations/            skema, RLS, RPC, seed (0001-0013)
 └── functions/login/       NIK + kata sandi -> sesi Supabase Auth
 ```
 
@@ -81,8 +81,7 @@ lib/
 │   │                            fungsi murni
 │   ├── repositories/            kontrak repository
 │   ├── mock/                    backend tiruan di memori + data dummy
-│   ├── supabase/                implementasi Supabase
-│   └── local/                   draf lokal per operator
+│   └── supabase/                implementasi Supabase (termasuk draf)
 ├── screens/               layar, mengikuti Tabel 2.1 laporan
 ├── viewmodels/            state per layar (provider)
 ├── services/              format, sesi, peluncur scanner, payload QR
@@ -99,7 +98,7 @@ flag `STOCKISI_USE_SUPABASE`.
 | :--- | :--- |
 | `provider` | state management, sama dengan aplikasi lama |
 | `flutter_localizations` | locale `id` |
-| `flutter_secure_storage` | sesi dan draf di perangkat |
+| `flutter_secure_storage` | sesi login di perangkat |
 | `mobile_scanner` | memindai QR barang |
 | `barcode` | menggambar QR di layar Label QR |
 | `intl` | format tanggal dan angka |

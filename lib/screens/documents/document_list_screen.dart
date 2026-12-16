@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../data/repositories/draft_repository.dart';
 import '../../data/repositories/reference_document_repository.dart';
+import '../../data/repository_exceptions.dart';
 import '../../models/document_type.dart';
 import '../../models/reference_document.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/app_dimens.dart';
 import '../../viewmodels/document_list_view_model.dart';
 import '../../widgets/app_header.dart';
@@ -75,6 +77,57 @@ class _DocumentListViewState extends State<_DocumentListView> {
     vm.resetFilters();
   }
 
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Hapus draf: DELETE permanen pada data draf, bukan pada dokumen atau
+  /// stok. Selalu lewat konfirmasi karena tidak bisa dibatalkan.
+  Future<void> _deleteDraft(ReferenceDocument doc) async {
+    final vm = context.read<DocumentListViewModel>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus draf?'),
+        content: Text(
+          'Draf untuk ${doc.number} dihapus permanen. Dokumen, stok, dan '
+          'riwayat transaksi tidak berubah.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Hapus draf'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await vm.deleteDraft(doc.number);
+      if (mounted) _snack('Draf ${doc.number} dihapus.');
+    } on RepositoryException catch (e) {
+      if (mounted) _snack('Draf gagal dihapus. ${e.message}');
+    }
+  }
+
+  /// Pulihkan dokumen yang diarsipkan (membatalkan soft delete).
+  Future<void> _restore(ReferenceDocument doc) async {
+    final vm = context.read<DocumentListViewModel>();
+    try {
+      await vm.restore(doc);
+      if (mounted) _snack('${doc.number} dipulihkan ke daftar kerja.');
+    } on RepositoryException catch (e) {
+      if (mounted) _snack('Gagal memulihkan dokumen. ${e.message}');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<DocumentListViewModel>();
@@ -134,7 +187,8 @@ class _DocumentListViewState extends State<_DocumentListView> {
     if (all == null) return const SizedBox.shrink();
 
     final code = vm.type.code;
-    if (all.isEmpty) {
+    final archived = vm.archivedVisible;
+    if (all.isEmpty && archived.isEmpty) {
       return RefreshIndicator(
         onRefresh: () => vm.load(silent: true),
         child: ListView(children: [
@@ -151,7 +205,7 @@ class _DocumentListViewState extends State<_DocumentListView> {
     }
 
     final docs = vm.visible;
-    if (docs.isEmpty) {
+    if (docs.isEmpty && archived.isEmpty) {
       return EmptyView(
         icon: Icons.search_off_rounded,
         title: 'Tidak ada dokumen yang cocok',
@@ -178,11 +232,12 @@ class _DocumentListViewState extends State<_DocumentListView> {
             SectionHeader('Perlu diproses', trailing: '${open.length}'),
             const SizedBox(height: AppSpace.sm),
             for (var i = 0; i < open.length; i++) ...[
-              if (i > 0) const SizedBox(height: AppSpace.sm + 2),
+              if (i > 0) const SizedBox(height: AppSpace.gap),
               DocumentCard(
                 document: open[i],
                 hasDraft: vm.hasDraft(open[i].number),
                 onTap: () => _open(open[i]),
+                onDeleteDraft: () => _deleteDraft(open[i]),
               ),
             ],
           ],
@@ -191,11 +246,26 @@ class _DocumentListViewState extends State<_DocumentListView> {
             SectionHeader('Selesai', trailing: '${done.length}'),
             const SizedBox(height: AppSpace.sm),
             for (var i = 0; i < done.length; i++) ...[
-              if (i > 0) const SizedBox(height: AppSpace.sm + 2),
+              if (i > 0) const SizedBox(height: AppSpace.gap),
               DocumentCard(
                 document: done[i],
                 hasDraft: false,
                 onTap: () => _open(done[i]),
+              ),
+            ],
+          ],
+          if (archived.isNotEmpty) ...[
+            if (open.isNotEmpty || done.isNotEmpty)
+              const SizedBox(height: AppSpace.xl),
+            SectionHeader('Diarsipkan', trailing: '${archived.length}'),
+            const SizedBox(height: AppSpace.sm),
+            for (var i = 0; i < archived.length; i++) ...[
+              if (i > 0) const SizedBox(height: AppSpace.gap),
+              DocumentCard(
+                document: archived[i],
+                hasDraft: false,
+                onTap: null,
+                onRestore: () => _restore(archived[i]),
               ),
             ],
           ],

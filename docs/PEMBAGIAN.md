@@ -112,7 +112,12 @@ lalu `git push` lagi.
 ## Aurelyo — backend Supabase
 
 Satu commit, tapi isinya paling berat: skema database, kebijakan RLS, RPC
-atomik, Edge Function, tujuh repository klien, dan penyimpanan draf lokal.
+atomik, Edge Function, tujuh repository klien, dan draf di Supabase.
+
+Catatan 2026-12-16: migrasi `0007`–`0013` dan `supabase_draft_repository.dart`
+datang dari repo asal (`chesstodaria/Stockish`) saat sinkronisasi, jadi
+riwayat commit-nya ada di sana. Berkasnya tetap dikelompokkan di sini karena
+satu paket dengan backend.
 
 ```powershell
 $daftar = @(
@@ -122,16 +127,23 @@ $daftar = @(
   "supabase/migrations/0004_rpc.sql"
   "supabase/migrations/0005_seed_accounts.sql"
   "supabase/migrations/0006_seed_data.sql"
+  "supabase/migrations/0007_profiles_read_warehouse.sql"
+  "supabase/migrations/0008_demo_stock_limit.sql"
+  "supabase/migrations/0009_drafts.sql"
+  "supabase/migrations/0010_archive.sql"
+  "supabase/migrations/0011_draft_guards.sql"
+  "supabase/migrations/0012_session_audit.sql"
+  "supabase/migrations/0013_session_audit_fix.sql"
   "supabase/functions/login/index.ts"
   "lib/config/supabase_config.dart"
   "lib/data/supabase/supabase_auth_repository.dart"
   "lib/data/supabase/supabase_audit_repository.dart"
   "lib/data/supabase/supabase_document_claim_repository.dart"
+  "lib/data/supabase/supabase_draft_repository.dart"
   "lib/data/supabase/supabase_reference_document_repository.dart"
   "lib/data/supabase/supabase_session_device_repository.dart"
   "lib/data/supabase/supabase_stock_card_repository.dart"
   "lib/data/supabase/supabase_transaction_repository.dart"
-  "lib/data/local/local_draft_repository.dart"
 )
 ```
 
@@ -333,13 +345,19 @@ feat(ui): komponen kartu dan tampilan status
 $daftar = @(
   "test/app_navigation_test.dart"
   "test/auth_flow_test.dart"
+  "test/delete_and_archive_test.dart"
   "test/document_list_test.dart"
   "test/helpers.dart"
   "test/history_and_stock_test.dart"
+  "test/mock_repositories_test.dart"
+  "test/mock_seed_test.dart"
   "test/scanner_screen_test.dart"
-  "test/transaction_detail_test.dart"
-  "test/transaction_submit_test.dart"
   "test/session_audit_claim_test.dart"
+  "test/theme_contrast_test.dart"
+  "test/transaction_detail_test.dart"
+  "test/transaction_rules_test.dart"
+  "test/transaction_submit_test.dart"
+  "test/transaction_view_model_test.dart"
 )
 ```
 

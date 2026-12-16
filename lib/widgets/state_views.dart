@@ -118,7 +118,7 @@ class _CenteredMessage extends StatelessWidget {
                 color: iconBackground,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: AppSize.iconLg - 8, color: iconColor),
+              child: Icon(icon, size: AppSize.iconXl, color: iconColor),
             ),
             const SizedBox(height: AppSpace.lg),
             Text(title, style: AppTextStyles.title, textAlign: TextAlign.center),

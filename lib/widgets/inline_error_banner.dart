@@ -33,7 +33,7 @@ class InlineErrorBanner extends StatelessWidget {
               child: Text(
                 message,
                 style: AppTextStyles.bodyStrong
-                    .copyWith(color: AppColors.errorFg, fontSize: 15),
+                    .copyWith(color: AppColors.errorFg),
               ),
             ),
           ],

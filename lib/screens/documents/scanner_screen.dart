@@ -108,10 +108,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
             IgnorePointer(
               child: Center(
                 child: Container(
-                  width: 240,
-                  height: 240,
+                  width: AppSize.scanFrame,
+                  height: AppSize.scanFrame,
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.onNavy, width: 3),
+                    border: Border.all(
+                      color: AppColors.onNavy,
+                      width: AppBorder.thick,
+                    ),
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                 ),
@@ -141,7 +144,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                           foregroundColor: AppColors.onNavy,
                           side: const BorderSide(
                             color: AppColors.onNavy,
-                            width: 1.5,
+                            width: AppBorder.width,
                           ),
                         ),
                         onPressed: () => _finish(const ManualInputRequested()),

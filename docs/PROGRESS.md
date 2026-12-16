@@ -12,7 +12,10 @@
 | Perapian environment dan dokumen | Selesai (2026-11-23) | menyusul |
 | Tahap 4: Kartu Stok dan Label QR | Selesai (2026-11-23), menunggu persetujuan | menyusul |
 | Tahap 5: Riwayat | Selesai (2026-11-23), menunggu persetujuan | menyusul |
-| Tahap 6: Pemeriksaan menyeluruh dan serah terima | Selesai (2026-11-29), menunggu persetujuan | menyusul |
+| Tahap 6: Pemeriksaan menyeluruh dan serah terima | Selesai (2026-11-29) | `a84e5fc`, `9358127` |
+| Hapus dan arsip (draf pindah ke Supabase, arsip dokumen) | Selesai (2026-12-12) | `0d55bc5` di repo asal |
+| Tahap 6 lanjutan: tujuh babak + audit login/logout | Selesai (2026-12-12) | `ebecc8c`, `353e644` di repo asal |
+| Sinkronisasi dari repo asal | Selesai (2026-12-16) | commit sinkronisasi (lihat bagian terakhir) |
 
 Catatan persiapan (diperbarui 2026-11-23): `.gitignore` root semula meng-ignore `CLAUDE.md`, `docs/CONTEXT.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, dan `docs/referensi/`. Entri itu tidak pernah cocok dengan path sebenarnya, sehingga dokumen justru tidak terlindungi dan muncul sebagai untracked. Karena repo ini proyek kelompok, keputusan diubah: **semua dokumen di `docs/` sekarang di-track dan dibagi ke anggota**. `.gitignore` root hanya berisi artefak lokal. `stockish/.gitignore` tidak disentuh.
 
@@ -605,9 +608,10 @@ bukan error kode.
   memuat 12 tangkapan; Profil hanya berjudul).
 - Catatan lama di `PROGRESS.md` bahwa §2.6 kosong juga sudah basi; PDF berisi
   12 gambar pada hlm. 11–13. Rincian ada di `docs/HANDOFF.md` bagian 7.
-- `lib/config/supabase_config.dart:21` masih berkomentar bahwa nilai bawaan
-  akan diubah ke `true` setelah repository siap. Repository sudah siap, tetapi
-  nilai bawaan sengaja tetap `false` supaya demo tanpa internet bekerja.
+- `lib/config/supabase_config.dart` semula berkomentar bahwa nilai bawaan akan
+  diubah ke `true` setelah repository siap. Sejak 2026-12-16 nilai bawaan
+  memang `true`; mode tiruan dipakai lewat
+  `--dart-define=STOCKISI_USE_SUPABASE=false`.
 - `CONTEXT.md` §4.2 masih menyatakan tidak ada kunci dokumen, sedangkan kode
   dan RPC memakai klaim dokumen.
 - Audit login/logout belum ditulis; `AuditEvent` mengenal keduanya, tetapi SQL
@@ -625,14 +629,232 @@ bukan error kode.
 
 ### Pertanyaan terbuka
 
-- Tempat penyimpanan draf masih menunggu keputusan kelompok (perangkat vs
-  transaksi `DRAFT` di Supabase). Usulan: tetap memakai draf di perangkat
-  sesuai laporan §2.2.3/§2.3, dan jika kelompok memilih Supabase, tambahkan
-  migrasi baru tanpa mengubah alur layar. Dampak: bila tidak diputuskan, draf
-  tetap hilang saat aplikasi ditutup.
-- Nilai bawaan `STOCKISI_USE_SUPABASE` masih `false`. Usulan: baru diubah ke
-  `true` setelah project Supabase kelompok dan Edge Function `login`
-  terverifikasi. Dampak: sampai saat itu, demo memakai data tiruan.
+Kedua pertanyaan tahap ini sudah dijawab pada 2026-12-12, jadi bagian ini
+menjadi catatan sejarah:
+
+- Tempat penyimpanan draf: **Supabase**, tabel `transaction_drafts` dan
+  `transaction_draft_items` (migrasi `0009_drafts`). Alasannya ada di bagian
+  "Hapus dan arsip" di bawah.
+- `STOCKISI_USE_SUPABASE` sekarang bernilai bawaan `true`. Mode tiruan tetap
+  tersedia lewat `--dart-define=STOCKISI_USE_SUPABASE=false`.
+
+## Hapus dan arsip (2026-12-12)
+
+Permintaan asdos: bukti operasi **Delete** yang bisa ditunjukkan di layar.
+Dikerjakan sebagai dua hal yang berbeda, karena satu tombol "hapus" untuk
+semua data akan merusak jejak transaksi.
+
+### Dua jenis hapus
+
+| Aksi | Sifat | Yang dihapus | Bisa dipulihkan |
+| :--- | :--- | :--- | :--- |
+| **Hapus draf** | hard delete | baris draf milik operator sendiri | tidak |
+| **Arsipkan** | soft delete | tidak ada; hanya `archived_at` diisi | ya, lewat **Pulihkan** |
+
+Yang **tidak pernah** bisa dihapus operator: transaksi yang sudah disubmit,
+mutasi stok, dokumen referensi, dan `audit_events`.
+
+### Perubahan database (migrasi `0009_drafts`, `0010_archive`, `0011_draft_guards`)
+
+Catatan penomoran: di repo asal ketiganya bernomor `0007`, `0008`, `0009`.
+Di repo ini nomor `0007` dan `0008` sudah dipakai `0007_profiles_read_warehouse`
+dan `0008_demo_stock_limit`, jadi ketiganya digeser dan isinya tidak berubah.
+
+- Tabel baru `transaction_drafts` (kunci `document_number` + `operator_id`,
+  `based_on_version`, `updated_at`) dan `transaction_draft_items`
+  (`quantity`, `marked_unavailable`). Dua-duanya `on delete cascade` dari
+  dokumen dan profil, jadi draf tidak bisa menggantung.
+- Kolom `reference_documents.archived_at` dan `archived_by`, plus indeks
+  `(warehouse_code, type, archived_at)`.
+- RLS: kedua tabel draf hanya `select` untuk `authenticated`, dengan policy
+  `operator_id = auth.uid()`. Tidak ada policy insert/update/delete.
+- Empat RPC `security definer`: `save_draft`, `delete_draft`,
+  `archive_document`, `restore_document`. Semuanya memakai
+  `private.current_profile()` dan menolak operator yang bukan pemilik gudang.
+- `delete_draft` menulis `audit_events` dengan aksi `delete_draft`, karena
+  satu-satunya jejak draf yang hilang justru harus tercatat.
+- `archive_document` menolak dokumen `SUBMITTED` (`ALREADY_SUBMITTED`),
+  menolak dokumen yang sedang dipegang operator lain (`DOCUMENT_CLAIMED`),
+  dan menulis audit `archive`. `restore_document` menulis audit `restore`.
+- Migrasi `0011_draft_guards` menambahkan dua penjagaan yang muncul setelah
+  draf dan arsip pindah ke server: trigger `reference_documents_guard_archived`
+  menolak perubahan dokumen arsip menjadi `SUBMITTED` (kode
+  `DOCUMENT_ARCHIVED`), dan `save_draft` menolak barang yang bukan bagian
+  dokumen itu, kuantitas negatif, serta draf untuk dokumen yang sudah
+  diarsipkan.
+
+### Perubahan aplikasi
+
+- `lib/data/supabase/supabase_draft_repository.dart` (baru) mengimplementasikan
+  `DraftRepository`: baca lewat PostgREST (embed `transaction_draft_items`),
+  tulis dan hapus lewat RPC.
+- `lib/data/local/local_draft_repository.dart` **dihapus**. Draf dulu hanya di
+  memori per NIK dan hilang saat app ditutup; sekarang draf bertahan di
+  server. `main.dart` memakai `SupabaseDraftRepository`, sedangkan mode tiruan
+  memakai `MockDraftRepository`.
+- `ReferenceDocumentRepository` bertambah `getArchivedDocuments`,
+  `archiveDocument`, dan `restoreDocument`. `getDocuments` tidak lagi
+  mengembalikan dokumen yang diarsipkan, dan `getDocument` melempar
+  `NotFoundException` untuk dokumen arsip.
+- `ReferenceDocument.isArchived` baru, diisi dari `archived_at`.
+- `repository_exceptions.dart` bertambah `ConflictException` untuk penolakan
+  karena keadaan data (sudah selesai, sudah diarsipkan, sedang dipegang
+  operator lain).
+- Daftar Dokumen: kartu yang punya draf menampilkan pil "Ada draf" dan tombol
+  teks **Hapus draf** (merah) yang selalu lewat dialog konfirmasi. Kelompok
+  ketiga **Diarsipkan** muncul di bawah "Selesai" dengan tombol **Pulihkan**.
+- Detail Transaksi: ikon arsip di app bar (hanya saat belum ada input yang
+  belum disimpan) dengan dialog konfirmasi. Setelah diarsipkan, layar langsung
+  kembali ke daftar tanpa menanyakan simpan/buang draf.
+- `TransactionViewModel.submit` menghapus draf setelah submit berhasil.
+  Kegagalan menghapus tidak menggagalkan submit: draf itu tetap dibuang saat
+  dokumen dibuka lagi karena `version` sudah berubah.
+
+### Kenapa tidak semua bisa dihapus
+
+- Transaksi yang sudah disubmit adalah bukti serah terima barang. Kalau
+  barisnya bisa dihapus, saldo stok dan riwayat menjadi tidak bisa
+  dipertanggungjawabkan.
+- `audit_events` sengaja tidak punya policy tulis maupun hapus untuk operator;
+  satu-satunya penulisnya RPC `security definer`.
+- Karena itu "Delete" yang ditunjukkan ke asdos adalah hapus **draf**
+  (benar-benar `DELETE` di database) dan arsip dokumen (soft delete yang bisa
+  dibatalkan).
+
+### Penyimpangan dari laporan
+
+Laporan §2.2.3 dan §2.3 butir 2 menyebut draf "tersimpan sebagai draf di
+perangkat". Sekarang draf tersimpan di Supabase. Alasannya, syarat matkul
+meminta operasi hapus yang benar-benar terjadi pada database, dan draf lokal
+di memori hilang setiap app ditutup. Alur layar tidak berubah.
+
+### Verifikasi saat itu
+
+- `flutter analyze`: `No issues found!`
+- `flutter test`: 140 test lulus (135 sebelumnya + 5 test baru di
+  `test/delete_and_archive_test.dart`).
+- `flutter build web --release`: berhasil.
+- Jalur data asli diuji ke project `btbwmdzffjquhfgvuesb` dengan login
+  sungguhan: `save_draft` lalu baca draf lewat embed, `delete_draft`
+  menyisakan 0 baris, `archive_document` menghilangkan dokumen dari daftar
+  kerja, dan `restore_document` mengembalikannya.
+- Alur layar ditelusuri di Edge headless lewat DevTools Protocol: pil
+  "Ada draf" dan **Hapus draf** pada `PO-2611-0043`, dialog konfirmasi,
+  snackbar "Draf PO-2611-0043 dihapus.", arsip `PO-2611-0041` sampai muncul
+  kelompok **DIARSIPKAN · 1**, lalu **Pulihkan** mengembalikannya.
+
+## Tahap 6 lanjutan: pemeriksaan menyeluruh (2026-12-12)
+
+Semua babak ditelusuri di aplikasi yang benar-benar dijalankan
+(`flutter build web --release`, disajikan lokal, Edge headless lewat DevTools
+Protocol). Penelusuran otomatis memakai skrip sementara 34 pemeriksaan;
+tangkapan layar tiap langkah disimpan di `%TEMP%\stockisi-shots\tahap6\`
+(tidak di-commit).
+
+| Babak | Hasil |
+| :--- | :--- |
+| Masuk | Akun nonaktif dan sandi salah menampilkan pesan di form tanpa menghapus NIK; login benar masuk ke tab Dokumen; buka ulang app langsung ke Dokumen |
+| Memilih dokumen | Segmen RCV/INT berpindah; pencarian kosong menampilkan state kosong; dokumen SUBMITTED tampil redup; kartu ber-draf menampilkan pil dan tombol Hapus draf; dokumen Partial menampilkan "x dari y item terpenuhi" |
+| Menginput barang | Izin kamera ditolak mengarah ke input manual; kuantitas lewat batas ditolak dengan pesan yang menyebut batas; menandai satu item membuat status Partial; dialog simpan/buang/batal muncul saat kembali |
+| Ringkasan dan submit | Submit tanpa nomor surat jalan ditolak; submit sukses menampilkan dialog berhasil lalu kembali ke daftar; dialog Partial menawarkan Simpan sebagai Partial / Tandai Selesai |
+| Cek stok | Pencarian menyaring; detail menampilkan saldo besar dan mutasi RCV/INT; Label QR menampilkan isi `BRG-0001|LBR|WH01` |
+| Riwayat | Transaksi hasil submit muncul terbaru dulu; detail menampilkan waktu submit, operator, nomor surat jalan, dan item |
+| Keluar | Profil menampilkan nama, NIK, gudang; logout dengan draf aktif memberi peringatan dulu; setelah logout kembali ke Login |
+
+Cabang "dokumen sudah diproses operator lain" dan "draf untuk dokumen yang
+sudah berubah" tidak bisa dipicu dari satu sesi browser; keduanya dibuktikan
+widget test dan penjagaan RPC `DOCUMENT_CHANGED`/`DOCUMENT_ARCHIVED`.
+
+Catatan urutan untuk demo arsip: ikon arsip di app bar Detail Transaksi hanya
+muncul saat `ready && !isDirty`. Jadi dokumen harus diarsipkan **sebelum**
+punya draf; kalau sudah ada input yang belum disimpan, ikonnya sengaja
+disembunyikan.
+
+### Konsistensi visual
+
+- Semua warna, ukuran teks, jarak, radius, dan ukuran ikon diambil dari
+  `lib/theme/` (`app_colors.dart`, `app_text_styles.dart`, `app_dimens.dart`,
+  `app_theme.dart`). Tidak ada `Color(0x...)` maupun `Colors.<nama>` di luar
+  `lib/theme/`; satu-satunya pengecualian adalah `Colors.transparent` di
+  `app_theme.dart`.
+- Token yang dipromosikan: `AppSpace` (`xxs` 2, `tight` 6, `gap` 10, `pad` 14,
+  `pill` 5, `pillDense` 3), `AppRadius` (`segment` 9, `segmentThumb` 7,
+  `input` 10, `card` 14), `AppSize` (hairline, avatar 48, searchField 44,
+  navBar 68, segment 40, labelColumn 104, scanFrame 240, wordmarkIcon 28,
+  iconSlot 36, accentBar 4, progressTrack 6, progressTrackLg 8, iconNav 22,
+  iconBanner 16, iconXl 40, field 56), `AppBorder` (`width` 1.5, `thick` 3),
+  serta `AppTextStyles` (`errorText`, `navLabel`, `snackBar`).
+- State memuat, kosong, dan gagal memakai `LoadingView`, `EmptyView`, dan
+  `ErrorView` (`widgets/state_views.dart`) di semua layar yang memuat data.
+- Pengecualian yang disengaja: `scanner_screen.dart` memakai
+  `CircularProgressIndicator` bawaan di dalam bingkai kamera, dan
+  `splash_screen.dart`, `profile_screen.dart`, serta
+  `transaction_detail_screen.dart` memakai spinner inline kecil untuk aksi
+  singkat. Semuanya memakai warna dari `AppColors`.
+
+### Verifikasi Tahap 6 lanjutan
+
+| Perintah | Hasil |
+| :--- | :--- |
+| `flutter analyze` | `No issues found!` |
+| `flutter test` | 140 test lulus (143 setelah perbaikan pasca-Tahap 6) |
+| `flutter build web --release` | Berhasil |
+| Penelusuran alur di Edge headless | 34/34 pemeriksaan lulus |
+| Pemeriksaan token tema | Tidak ada angka mentah di luar `lib/theme/` |
+
+## Perbaikan pasca-Tahap 6 (2026-12-12)
+
+Dua temuan Tahap 6 ditutup, bukan sekadar dicatat.
+
+### Audit login dan logout di mode Supabase
+
+Sebelumnya dua aksi ini hanya ditulis implementasi tiruan, sehingga layar
+Aktivitas kehilangan baris "Masuk" dan "Keluar" saat app memakai Supabase.
+
+- RPC `end_session(p_device_id)` (`0012_session_audit`) melepas baris
+  `active_sessions` milik perangkat pemanggil dan menulis audit `logout`.
+- Percobaan pertama menulis audit `login` dari Edge Function memakai service
+  role **gagal** di project ini: permintaan PostgREST dari fungsi berjalan
+  sebagai `authenticated`, bukan `service_role`
+  (`permission denied for table audit_events`).
+- Karena itu `0013_session_audit_fix` memindahkan pencatatan ke RPC yang sudah
+  dipanggil alur login: `start_session` menulis `login`, `end_session` menulis
+  `logout`. Keduanya `security definer`, jadi penulisan tetap di server dan
+  tidak butuh hak tulis klien.
+- `end_session` hanya menulis `logout` kalau ada baris sesi yang benar-benar
+  terhapus. Tanpa syarat itu, menolak dialog "Akun sedang dipakai" akan
+  meninggalkan baris "Keluar" tanpa pasangan "Masuk".
+- Edge Function `login` dikembalikan ke tugasnya semula (autentikasi + profil)
+  dan dideploy ulang sebagai versi 4 dengan `verify_jwt: false`.
+
+### `activeDevice` dan pelepasan sesi
+
+- `activeDevice` sekarang melempar `DataUnavailableException` saat query gagal.
+  `null` hanya berarti "tidak ada sesi".
+- `SupabaseSessionDeviceRepository.unregister` memanggil `end_session`.
+  `SessionController.logout()` melepas sesi **sebelum** `signOut`, karena RPC
+  membaca identitas dari JWT. Kegagalan pelepasan diabaikan supaya logout
+  lokal tidak ikut gagal.
+- `SessionController` menerima `SessionDeviceRepository` dan `DeviceIdStore`;
+  penyuntikannya di `app.dart`.
+
+### Verifikasi perbaikan
+
+| Pemeriksaan | Hasil |
+| :--- | :--- |
+| `flutter analyze` | `No issues found!` |
+| `flutter test` | 143 test lulus (3 test baru untuk pelepasan sesi saat logout) |
+| `flutter build web --release` | Berhasil |
+| Login nyata ke Edge Function (`210512`) | 200, token diterima |
+| `rpc/start_session` | `granted: true`, baris audit `login` "Masuk aplikasi dari WH01" muncul |
+| `rpc/end_session` | 204, baris sesi terhapus, baris audit `logout` muncul |
+| Perangkat kedua ditolak (`granted: false`) | Tidak ada baris `login` baru |
+| `end_session` dari perangkat yang bukan pemegang sesi | Jumlah baris `logout` tidak berubah |
+| Penelusuran browser ke app Supabase | 4/4 lulus: login, baris "Masuk aplikasi dari WH01" tampil di Aktivitas, dialog logout, kembali ke layar login |
+| Isi `active_sessions` setelah logout | Kosong |
+
+Baris audit dari pengujian ini **dibiarkan** di database. Menghapusnya demi
+data demo yang rapi justru melemahkan gunanya audit.
 
 ## Keputusan teknis
 
@@ -642,6 +864,9 @@ bukan error kode.
 - Status item `fulfilled` ("Sudah terpenuhi") ditambahkan untuk item bersisa 0 sejak awal (CONTEXT 6).
 - Nomor surat jalan disimpan di transaksi, bukan di dokumen, karena satu PO bisa punya beberapa pengiriman Partial.
 - Pesan error untuk operator dibuat oleh kelas exception; implementasi repository cukup memilih jenisnya.
+- Dua jenis hapus dipisah tegas: **Hapus draf** (DELETE permanen pada draf milik sendiri) dan **Arsipkan** (soft delete lewat `archived_at`). Tidak ada tombol hapus untuk transaksi, mutasi stok, atau audit, karena itu bukti serah terima barang.
+- Draf dipindah dari memori perangkat ke tabel `transaction_drafts` supaya "Hapus draf" menjadi DELETE yang nyata dan draf tidak hilang saat app ditutup. Baca lewat RLS (`operator_id = auth.uid()`), tulis lewat RPC `security definer`.
+- Arsip menolak dokumen `SUBMITTED` dan dokumen yang sedang dipegang operator lain. Dokumen `OPEN` yang sudah punya transaksi Partial tetap boleh diarsipkan; transaksinya tidak berubah.
 - Akun "operator lain" (Rina, WH01) ditambahkan sehingga ada 4 akun, untuk simulasi dokumen diproses operator lain.
 - Format nomor transaksi: `TRX-{RCV|INT}-{yyMMdd}-{urut 4 digit}`.
 - Konfirmasi Submit (layar 7) berupa dialog di Ringkasan, tidak punya route sendiri.
@@ -681,7 +906,10 @@ Tidak ada.
 
 - Kode lama tidak menghitung sisa kuantitas di klien; dulu itu tugas backend. Di Stockisi, kontrak repository dokumen harus mengembalikan item yang sudah berisi sisa, dan RPC submit perlu menghitung ulang sisa di sisi database.
 - Validasi stok tersedia untuk INT di kode lama hanya di klien. Di Supabase perlu ditegakkan juga di RPC submit.
-- Tempat menyimpan draf masih menunggu keputusan kelompok (CONTEXT 8).
+- Draf tersimpan di tabel `transaction_drafts` dan `transaction_draft_items`
+  (migrasi `0009_drafts`), ditulis lewat RPC `save_draft`/`delete_draft`.
+  Arsip dokumen memakai kolom `archived_at` (migrasi `0010_archive`) dengan RPC
+  `archive_document`/`restore_document`.
 - Untuk pindah ke Supabase: buat lima kelas yang mengimplementasikan kontrak di `lib/data/repositories/`, lalu ganti pembuatan `Repositories` di `main.dart`. Janji tiap method tertulis di dokumentasi kontraknya.
 - `TransactionRepository.submit` harus atomik (satu RPC): cek status, cek `basedOnVersion`, cek aturan (`transaction_rules.dart`), update stok, catat mutasi, simpan transaksi, naikkan versi dokumen, hapus draf.
 - `ReferenceDocument.version` belum ada di tabel laporan 2.7; perlu kolom di `reference_documents` (atau padanannya, misalnya `updated_at`).
@@ -690,3 +918,57 @@ Tidak ada.
 - Transaksi menyimpan baris item yang ditandai "Tidak tersedia" dengan kuantitas 0 dan `markedUnavailable = true`; tidak ada mutasi stok untuk baris itu. Tabel `transaction_items` perlu kolom penanda ini.
 - Nomor surat jalan vendor disimpan per transaksi (`transactions`), bukan per dokumen, karena satu PO bisa diterima dalam beberapa pengiriman.
 - Login memakai NIK, sedangkan Supabase Auth memakai email/telepon. Perlu pemetaan NIK → akun Auth (misalnya email sintetis per NIK atau RPC lookup) tanpa membedakan pesan "NIK tidak terdaftar" dan "sandi salah".
+
+## Sinkronisasi dari repo asal (2026-12-16)
+
+Repo ini (`chesstodaria/stockisi`) adalah repo berbagi untuk pembagian kerja
+kelompok. Sumber aplikasinya tetap `chesstodaria/Stockish`, folder `stockisi/`.
+Pada 2026-12-16 isi folder itu (commit `353e644`) disalin ke root repo ini
+supaya kode dan dokumennya sama.
+
+- Yang disalin: `lib/`, `test/`, `web/`, `supabase/functions/login/index.ts`,
+  dan isi terbaru `docs/`.
+- `lib/data/local/local_draft_repository.dart` beserta test-nya dihapus;
+  `lib/data/supabase/supabase_draft_repository.dart` dan
+  `test/delete_and_archive_test.dart` masuk.
+- Migrasi dari repo asal digeser nomornya: `0007_drafts` → `0009_drafts`,
+  `0008_archive` → `0010_archive`, `0009_draft_guards` → `0011_draft_guards`,
+  `0010_session_audit` → `0012_session_audit`, `0011_session_audit_fix` →
+  `0013_session_audit_fix`. Nomor `0007` dan `0008` tetap milik
+  `profiles_read_warehouse` dan `demo_stock_limit`. Isi SQL tidak berubah, dan
+  ketiga belas migrasi sudah terpasang di project Supabase.
+- Satu-satunya selisih kode dengan repo asal: `lib/config/supabase_config.dart`
+  memakai `defaultValue: true` supaya demo langsung memakai Supabase
+  (keputusan pemilik repo). Mode tiruan lewat
+  `--dart-define=STOCKISI_USE_SUPABASE=false`.
+- `web/manifest.json` tetap memakai warna navy `#1E2A5E` milik repo ini, bukan
+  warna bawaan Flutter dari repo asal.
+- Konflik merge dengan dua commit dokumen dari remote diselesaikan dengan
+  mengambil versi `origin/main` untuk `HANDOFF.md` dan `PROGRESS.md`, lalu
+  menambahkan delta 2026-12-12 di atasnya.
+
+### Verifikasi sinkronisasi (2026-12-16)
+
+| Pemeriksaan | Hasil |
+| :--- | :--- |
+| `flutter analyze` | `No issues found!` |
+| `flutter test` | 143 test lulus |
+| `flutter build web --release` | Berhasil (mode bawaan Supabase) |
+| `flutter build web --release --dart-define=STOCKISI_USE_SUPABASE=false` | Berhasil (mode tiruan) |
+| Penelusuran browser mode Supabase (Edge headless, 29 langkah) | 29/29 lulus |
+| Penelusuran browser mode tiruan (29 langkah yang sama) | 29/29 lulus |
+
+Langkah yang ditelusuri di browser: login akun nonaktif (`198803`) ditolak dan
+NIK tidak dihapus; login `210457` masuk ke daftar; buka `BON-2611-0014` (INT),
+input manual `BRG-0001` sebanyak 5, kembali, **Simpan draf**; pil **Ada draf**
+muncul; **Hapus draf** lewat dialog, snackbar "dihapus", pil hilang; buka
+`BON-2611-0016`, **Arsipkan**, dokumen pindah ke **Diarsipkan**, lalu
+**Pulihkan** mengembalikannya; tab Kartu Stok (`BRG-0001`), Riwayat (`TRX-`),
+Profil, Aktivitas (baris "Masuk aplikasi"), lalu logout kembali ke layar login.
+
+Keadaan database setelah penelusuran: `transaction_drafts` 0 baris,
+`active_sessions` 0 baris, `BON-2611-0016` dan `BON-2611-0014` tidak diarsipkan,
+`transactions` tetap 6 baris, `PO-2611-0043` tetap versi 1 dan
+`PO-2611-0048` tetap versi 0. Baris `audit_events` dari penelusuran
+(`login`, `logout`, `claim`, `release`, `delete_draft`, `archive`, `restore`)
+dibiarkan karena audit memang tidak dihapus.

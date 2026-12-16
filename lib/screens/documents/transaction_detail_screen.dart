@@ -61,13 +61,16 @@ class _DetailView extends StatefulWidget {
 class _DetailViewState extends State<_DetailView> {
   late final TransactionViewModel _vm = context.read<TransactionViewModel>();
   DocumentClaimRepository? _claims;
+  ReferenceDocumentRepository? _documents;
   bool _holdsClaim = false;
   bool _leaving = false;
+  bool _archiving = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _claims ??= context.read<DocumentClaimRepository>();
+    _documents ??= context.read<ReferenceDocumentRepository>();
   }
 
   @override
@@ -308,6 +311,51 @@ class _DetailViewState extends State<_DetailView> {
     }
   }
 
+  // --------------------------------------------------------------- arsip
+
+  /// Soft delete: dokumen keluar dari daftar kerja, tetapi barisnya tetap
+  /// ada dan bisa dipulihkan dari tab Dokumen.
+  Future<void> _archive() async {
+    final repo = _documents;
+    if (repo == null || _archiving) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Arsipkan dokumen?'),
+        content: Text(
+          '${_vm.documentNumber} keluar dari daftar kerja. Dokumen, stok, '
+          'dan riwayat transaksi tidak dihapus, dan dokumen bisa dipulihkan '
+          'dari bagian "Diarsipkan" di tab Dokumen.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Arsipkan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _archiving = true);
+    try {
+      await repo.archiveDocument(_vm.documentNumber);
+      if (!mounted) return;
+      // Sudah keluar dari daftar kerja: jangan tanya simpan/buang draf.
+      _leaving = true;
+      Navigator.of(context).pop();
+    } on RepositoryException catch (e) {
+      if (!mounted) return;
+      setState(() => _archiving = false);
+      _snack('Dokumen gagal diarsipkan. ${e.message}');
+    }
+  }
+
   // --------------------------------------------------------------- tampilan
 
   @override
@@ -348,6 +396,19 @@ class _DetailViewState extends State<_DetailView> {
                 ),
             ],
           ),
+          actions: [
+            if (ready && !vm.isDirty)
+              IconButton(
+                tooltip: 'Arsipkan dokumen',
+                icon: _archiving
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.archive_outlined),
+                onPressed: _archiving ? null : _archive,
+              ),
+          ],
         ),
         body: switch (vm.state) {
           TransactionLoadState.loading =>
@@ -458,7 +519,7 @@ class _ProgressHeader extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.pill),
             child: LinearProgressIndicator(
               value: total == 0 ? 1 : checked / total,
-              minHeight: 8,
+              minHeight: AppSize.progressTrackLg,
               backgroundColor: AppColors.pendingBg,
               color: AppColors.navy,
             ),

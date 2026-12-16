@@ -38,14 +38,16 @@ class AppSegmented<T> extends StatelessWidget {
     final count = segments.length;
 
     return SizedBox(
-      height: 40,
+      height: AppSize.segment,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final itemWidth = (constraints.maxWidth - AppSpace.xs - 2) / count;
+          // Sisipan 2 dp di kiri dan kanan track, jadi lebarnya dikurangi
+          // sebanyak 4 dp (AppSpace.xs) supaya penanda duduk simetris.
+          final itemWidth = (constraints.maxWidth - AppSpace.xs) / count;
           return Container(
             decoration: BoxDecoration(
               color: AppColors.surfaceMuted,
-              borderRadius: BorderRadius.circular(AppRadius.sm + 1),
+              borderRadius: BorderRadius.circular(AppRadius.segment),
             ),
             child: Stack(
               children: [
@@ -59,7 +61,7 @@ class AppSegmented<T> extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.sm - 1),
+                      borderRadius: BorderRadius.circular(AppRadius.segmentThumb),
                       border: Border.all(color: AppColors.border),
                     ),
                   ),

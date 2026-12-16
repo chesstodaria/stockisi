@@ -99,7 +99,26 @@ class MockReferenceDocumentRepository implements ReferenceDocumentRepository {
     final op = _b.requireOperator();
     _b.maybeFail(MockArea.documents);
     final docs = _b.documents.values
-        .where((d) => d.warehouseCode == op.warehouseCode && d.type == type)
+        .where((d) =>
+            d.warehouseCode == op.warehouseCode &&
+            d.type == type &&
+            !d.archived)
+        .map(_b.toDocument)
+        .toList()
+      ..sort((a, b) => b.documentDate.compareTo(a.documentDate));
+    return docs;
+  }
+
+  @override
+  Future<List<ReferenceDocument>> getArchivedDocuments(DocumentType type) async {
+    await _b.delay();
+    final op = _b.requireOperator();
+    _b.maybeFail(MockArea.documents);
+    final docs = _b.documents.values
+        .where((d) =>
+            d.warehouseCode == op.warehouseCode &&
+            d.type == type &&
+            d.archived)
         .map(_b.toDocument)
         .toList()
       ..sort((a, b) => b.documentDate.compareTo(a.documentDate));
@@ -112,10 +131,63 @@ class MockReferenceDocumentRepository implements ReferenceDocumentRepository {
     final op = _b.requireOperator();
     _b.maybeFail(MockArea.documents);
     final doc = _b.documents[number];
-    if (doc == null || doc.warehouseCode != op.warehouseCode) {
+    if (doc == null || doc.warehouseCode != op.warehouseCode || doc.archived) {
       throw const NotFoundException();
     }
     return _b.toDocument(doc);
+  }
+
+  @override
+  Future<void> archiveDocument(String number) async {
+    await _b.delay();
+    final op = _b.requireOperator();
+    _b.maybeFail(MockArea.documents);
+    final doc = _b.documents[number];
+    if (doc == null || doc.warehouseCode != op.warehouseCode) {
+      throw const NotFoundException();
+    }
+    if (doc.status == DocumentStatus.submitted) {
+      throw const ConflictException(
+          'Dokumen sudah selesai dan tidak bisa diarsipkan.');
+    }
+    if (doc.archived) {
+      throw const ConflictException('Dokumen ini sudah diarsipkan.');
+    }
+    final claim = _b.activeClaimOf(number);
+    if (claim != null && claim.holderNik != op.nik) {
+      throw const ConflictException(
+          'Dokumen sedang diproses operator lain. Coba lagi nanti.');
+    }
+    doc.archived = true;
+    _b.recordAudit(
+      nik: op.nik,
+      action: 'archive',
+      entity: 'reference_document',
+      entityId: number,
+      summary: 'Mengarsipkan $number',
+    );
+  }
+
+  @override
+  Future<void> restoreDocument(String number) async {
+    await _b.delay();
+    final op = _b.requireOperator();
+    _b.maybeFail(MockArea.documents);
+    final doc = _b.documents[number];
+    if (doc == null || doc.warehouseCode != op.warehouseCode) {
+      throw const NotFoundException();
+    }
+    if (!doc.archived) {
+      throw const ConflictException('Dokumen ini tidak sedang diarsipkan.');
+    }
+    doc.archived = false;
+    _b.recordAudit(
+      nik: op.nik,
+      action: 'restore',
+      entity: 'reference_document',
+      entityId: number,
+      summary: 'Memulihkan $number',
+    );
   }
 }
 
@@ -151,7 +223,16 @@ class MockDraftRepository implements DraftRepository {
   Future<void> deleteDraft(String documentNumber) async {
     await _b.delay(0.3);
     final op = _b.requireOperator();
-    _b.draftsOf(op.nik).remove(documentNumber);
+    _b.maybeFail(MockArea.drafts);
+    final removed = _b.draftsOf(op.nik).remove(documentNumber);
+    if (removed == null) return;
+    _b.recordAudit(
+      nik: op.nik,
+      action: 'delete_draft',
+      entity: 'reference_document',
+      entityId: documentNumber,
+      summary: 'Menghapus draf $documentNumber',
+    );
   }
 }
 

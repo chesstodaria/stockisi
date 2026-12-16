@@ -26,7 +26,7 @@ class StockisiWordmark extends StatelessWidget {
             child: const Icon(
               Icons.inventory_2_rounded,
               color: AppColors.onNavy,
-              size: 28,
+              size: AppSize.wordmarkIcon,
             ),
           ),
           const SizedBox(width: AppSpace.md),

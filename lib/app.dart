@@ -48,7 +48,11 @@ class StockisiApp extends StatelessWidget {
         Provider<DeviceIdStore>.value(value: _deviceIds),
         ChangeNotifierProvider(create: (_) => ConnectivityStatus()),
         ChangeNotifierProvider(
-            create: (_) => SessionController(repositories.auth)),
+            create: (_) => SessionController(
+                  repositories.auth,
+                  repositories.sessionDevices,
+                  _deviceIds,
+                )),
         Provider<ScanLauncher>.value(value: scanLauncher),
       ],
       child: MaterialApp(

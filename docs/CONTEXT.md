@@ -61,7 +61,8 @@ Acuan utama cakupan adalah laporan kelompok di `docs/referensi/`, terutama Bab 2
 
 - **Draf bisa dilanjutkan.** Kalau operator menekan kembali di Detail Transaksi yang sudah berisi input, muncul pilihan untuk menyimpan draf lalu keluar, membuang draf, atau batal. Dokumen yang punya draf diberi penanda "Ada draf" di daftar dokumen. Saat dokumen itu dibuka lagi, input sebelumnya muncul kembali.
 - **Progres dokumen Partial.** Dokumen yang disubmit dengan pilihan Simpan sebagai Partial tetap berstatus OPEN dan menampilkan progresnya di daftar, misalnya "3 dari 5 item terpenuhi". Saat dibuka lagi, target tiap item adalah sisanya, yaitu kuantitas dokumen dikurangi kuantitas yang sudah diterima atau dikeluarkan sebelumnya.
-- **Dokumen sudah diproses operator lain.** Tidak ada mekanisme kunci dokumen, jadi dua operator di gudang yang sama bisa membuka dokumen yang sama. Ada dua titik yang bisa memunculkan kondisi ini. Pertama, saat submit, ketika dokumen ternyata sudah SUBMITTED atau sisanya sudah berubah. Kedua, saat melanjutkan draf yang dokumennya sudah berubah. Di kedua titik, operator mendapat pesan yang jelas, draf dibuang, lalu operator kembali ke daftar dokumen.
+- **Dokumen sudah diproses operator lain.** Dokumen yang dibuka dipegang sebagai klaim 5 menit; klaim itu bukan kunci penuh, karena operator lain tetap bisa membuka dokumen yang sama setelah klaim kedaluwarsa atau dilepas, dan dialog klaim memberi tahu kalau dokumen sedang dipegang operator lain. Ada dua titik yang bisa memunculkan kondisi ini. Pertama, saat submit, ketika dokumen ternyata sudah SUBMITTED atau sisanya sudah berubah. Kedua, saat melanjutkan draf yang dokumennya sudah berubah. Di kedua titik, operator mendapat pesan yang jelas, draf dibuang, lalu operator kembali ke daftar dokumen.
+- **Hapus draf dan arsip dokumen.** Operator bisa menghapus draf miliknya sendiri (DELETE sungguhan) dan mengarsipkan dokumen yang sudah tidak dikerjakan (soft delete, bisa dipulihkan). Transaksi, mutasi stok, dan audit tidak bisa dihapus karena itu bukti serah terima barang. Draf dan arsip disimpan di Supabase, bukan di perangkat.
 - **Kegagalan scan:**
   - Izin kamera ditolak atau kamera tidak tersedia: operator diarahkan ke input manual.
   - QR tidak bisa dibaca formatnya: ditolak dengan pesan.
@@ -171,7 +172,7 @@ Perjalanan operator dikelompokkan per babak. Kolom "Kalau tidak mulus" berisi ca
 
 Delapan tabel rancangan di laporan bagian 2.7 menjadi acuan bentuk data: `warehouses`, `profiles`, `items`, `stocks`, `reference_documents`, `reference_document_items`, `transactions`, dan `transaction_items`. Model di app mengikuti bentuk itu supaya nanti mudah dipetakan ke Supabase.
 
-Tempat menyimpan draf sudah diputuskan: **di perangkat**, per NIK, seperti teks laporan. Implementasinya `LocalDraftRepository` di atas `flutter_secure_storage`, sehingga draf bertahan setelah app ditutup. Pilihan lain (draf di Supabase sebagai transaksi `DRAFT`) tetap terbuka, tetapi memerlukan perubahan pada laporan; tampilan dan alur layar sama untuk kedua pilihan.
+Tempat menyimpan draf sudah diputuskan (2026-12-12): **di Supabase**, tabel `transaction_drafts` dan `transaction_draft_items`, ditulis lewat RPC `save_draft`/`delete_draft`. Alasannya, syarat matkul meminta operasi hapus yang benar-benar terjadi di database, sedangkan draf di perangkat hilang setiap app ditutup. Alur layar tidak berubah.
 
 ## 9. Arah desain
 

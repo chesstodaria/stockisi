@@ -85,6 +85,33 @@ abstract final class AppTextStyles {
     fontWeight: FontWeight.w700,
   );
 
+  /// Pesan galat di bawah isian formulir.
+  static const errorText = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 13,
+    height: 1.3,
+    fontWeight: FontWeight.w500,
+    color: AppColors.errorFg,
+  );
+
+  /// Label tab di bilah navigasi bawah.
+  static const navLabel = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12,
+    height: 1.2,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.2,
+    fontFeatures: _tabular,
+  );
+
+  /// Teks SnackBar di atas latar navy.
+  static const snackBar = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    color: AppColors.onNavy,
+  );
+
   static const button = TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,

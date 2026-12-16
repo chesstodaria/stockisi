@@ -39,9 +39,9 @@ class AppField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: AppTextStyles.code),
-        const SizedBox(height: AppSpace.xs + 2),
+        const SizedBox(height: AppSpace.tight),
         Container(
-          constraints: const BoxConstraints(minHeight: 56),
+          constraints: const BoxConstraints(minHeight: AppSize.field),
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
           decoration: BoxDecoration(
             color: AppColors.surface,
@@ -66,7 +66,7 @@ class AppField extends StatelessWidget {
                     filled: false,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
-                      vertical: AppSpace.lg - 2,
+                      vertical: AppSpace.pad,
                     ),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
@@ -79,7 +79,7 @@ class AppField extends StatelessWidget {
           ),
         ),
         if (errorText != null) ...[
-          const SizedBox(height: AppSpace.xs + 2),
+          const SizedBox(height: AppSpace.tight),
           Text(
             errorText!,
             style: AppTextStyles.code.copyWith(color: AppColors.errorFg),

@@ -48,6 +48,9 @@ class MockDocument {
   DocumentStatus status = DocumentStatus.open;
   int version = 0;
 
+  /// Soft delete: dokumen keluar dari daftar kerja tanpa dihapus.
+  bool archived = false;
+
   MockDocument({
     required this.number,
     required this.type,
@@ -137,6 +140,7 @@ class MockBackend {
       counterparty: doc.counterparty,
       status: doc.status,
       version: doc.version,
+      isArchived: doc.archived,
       items: [
         for (final line in doc.lines)
           ReferenceDocumentItem(

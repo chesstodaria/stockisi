@@ -62,6 +62,10 @@ class ReferenceDocument {
 
   final List<ReferenceDocumentItem> items;
 
+  /// Dokumen diarsipkan (soft delete): keluar dari daftar kerja, tetapi
+  /// barisnya tetap ada dan bisa dipulihkan.
+  final bool isArchived;
+
   const ReferenceDocument({
     required this.number,
     required this.type,
@@ -71,6 +75,7 @@ class ReferenceDocument {
     required this.status,
     required this.version,
     required this.items,
+    this.isArchived = false,
   });
 
   bool get isOpen => status == DocumentStatus.open;

@@ -121,6 +121,9 @@ class _EventRow extends StatelessWidget {
     'release': 'Lepas kunci',
     'submit': 'Submit',
     'force_session': 'Sesi',
+    'delete_draft': 'Hapus draf',
+    'archive': 'Arsip',
+    'restore': 'Pulihkan',
   };
 
   static String _time(DateTime at) {
@@ -139,7 +142,7 @@ class _EventRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(event.summary, style: AppTextStyles.bodyStrong),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpace.xxs),
               Text(
                 '$label  ·  ${_time(event.at)}  ·  NIK ${event.actorNik}',
                 style: AppTextStyles.code,

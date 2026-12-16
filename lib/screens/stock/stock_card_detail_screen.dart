@@ -118,7 +118,7 @@ class _StockCardDetailView extends StatelessWidget {
             child: Column(
               children: [
                 for (var i = 0; i < movements.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
+                  if (i > 0) const Divider(height: AppSize.hairline),
                   _MovementRow(movement: movements[i]),
                 ],
               ],

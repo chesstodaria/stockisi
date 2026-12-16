@@ -180,7 +180,7 @@ class _ItemRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(item.itemName, style: AppTextStyles.bodyStrong),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpace.xxs),
               Text(
                 '${item.itemCode}  ·  Rak ${item.rackNumber}',
                 style: AppTextStyles.code,

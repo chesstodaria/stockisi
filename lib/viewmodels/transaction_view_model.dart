@@ -294,6 +294,16 @@ class TransactionViewModel extends ChangeNotifier {
         mode: mode,
       ));
       _dirty = false;
+      _hadDraft = false;
+      // Draf sudah menjadi transaksi. Kalau dokumen tetap OPEN, draf lama
+      // tidak boleh dilanjutkan lagi. Kegagalan menghapus draf tidak
+      // menggagalkan submit; draf itu akan dibuang saat dokumen dibuka
+      // lagi karena versinya sudah berubah.
+      try {
+        await _drafts.deleteDraft(documentNumber);
+      } catch (_) {
+        // sengaja diabaikan
+      }
       return record;
     } finally {
       _submitting = false;

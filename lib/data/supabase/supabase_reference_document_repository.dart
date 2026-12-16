@@ -7,6 +7,9 @@ import '../repository_exceptions.dart';
 
 /// Dokumen referensi plus item-nya. RLS sudah membatasi ke gudang operator,
 /// jadi tidak ada filter gudang di sini.
+///
+/// Dokumen yang diarsipkan (`archived_at` terisi) dipisahkan dari daftar
+/// kerja dan hanya muncul lewat [getArchivedDocuments].
 class SupabaseReferenceDocumentRepository
     implements ReferenceDocumentRepository {
   final SupabaseClient _client;
@@ -14,20 +17,35 @@ class SupabaseReferenceDocumentRepository
   SupabaseReferenceDocumentRepository(this._client);
 
   static const _select = 'number, type, warehouse_code, counterparty, '
-      'document_date, status, version, '
+      'document_date, status, version, archived_at, '
       'reference_document_items(item_code, ordered_quantity, '
       'processed_quantity, items(name, uom, rack_number))';
 
   @override
-  Future<List<ReferenceDocument>> getDocuments(DocumentType type) async {
+  Future<List<ReferenceDocument>> getDocuments(DocumentType type) =>
+      _fetch(type, archived: false);
+
+  @override
+  Future<List<ReferenceDocument>> getArchivedDocuments(DocumentType type) =>
+      _fetch(type, archived: true);
+
+  Future<List<ReferenceDocument>> _fetch(
+    DocumentType type, {
+    required bool archived,
+  }) async {
     try {
-      final rows = await _client
+      final query = _client
           .from('reference_documents')
           .select(_select)
-          .eq('type', _code(type))
-          .order('document_date', ascending: false);
+          .eq('type', _code(type));
+      final filtered = archived
+          ? query.not('archived_at', 'is', null)
+          : query.isFilter('archived_at', null);
+      final rows = await filtered.order('document_date', ascending: false);
 
-      final docs = rows.map((row) => _map((row as Map).cast<String, dynamic>())).toList();
+      final docs = rows
+          .map((row) => _map((row as Map).cast<String, dynamic>()))
+          .toList();
       return await _withStock(docs);
     } on PostgrestException {
       throw const DataUnavailableException();
@@ -43,6 +61,7 @@ class SupabaseReferenceDocumentRepository
           .from('reference_documents')
           .select(_select)
           .eq('number', number)
+          .isFilter('archived_at', null)
           .maybeSingle();
       if (row == null) throw const NotFoundException();
 
@@ -55,6 +74,44 @@ class SupabaseReferenceDocumentRepository
     } catch (_) {
       throw const DataUnavailableException();
     }
+  }
+
+  @override
+  Future<void> archiveDocument(String number) =>
+      _callDocumentAction('archive_document', number);
+
+  @override
+  Future<void> restoreDocument(String number) =>
+      _callDocumentAction('restore_document', number);
+
+  Future<void> _callDocumentAction(String function, String number) async {
+    try {
+      await _client.rpc(function, params: {'p_document_number': number});
+    } on PostgrestException catch (e) {
+      throw _mapActionError(e.message);
+    } catch (_) {
+      throw const DataUnavailableException();
+    }
+  }
+
+  static RepositoryException _mapActionError(String message) {
+    if (message.contains('NOT_SIGNED_IN')) return const NotSignedInException();
+    if (message.contains('NOT_FOUND')) return const NotFoundException();
+    if (message.contains('ALREADY_SUBMITTED')) {
+      return const ConflictException(
+          'Dokumen sudah selesai dan tidak bisa diarsipkan.');
+    }
+    if (message.contains('ALREADY_ARCHIVED')) {
+      return const ConflictException('Dokumen ini sudah diarsipkan.');
+    }
+    if (message.contains('NOT_ARCHIVED')) {
+      return const ConflictException('Dokumen ini tidak sedang diarsipkan.');
+    }
+    if (message.contains('DOCUMENT_CLAIMED')) {
+      return const ConflictException(
+          'Dokumen sedang diproses operator lain. Coba lagi nanti.');
+    }
+    return const DataUnavailableException();
   }
 
   /// Untuk INT, tiap item perlu saldo stok sebagai batas pengeluaran.
@@ -89,6 +146,7 @@ class SupabaseReferenceDocumentRepository
         counterparty: doc.counterparty,
         status: doc.status,
         version: doc.version,
+        isArchived: doc.isArchived,
         items: [
           for (final item in doc.items)
             ReferenceDocumentItem(
@@ -136,6 +194,7 @@ class SupabaseReferenceDocumentRepository
           ? DocumentStatus.open
           : DocumentStatus.submitted,
       version: json['version'] as int,
+      isArchived: json['archived_at'] != null,
       items: items,
     );
   }

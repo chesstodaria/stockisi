@@ -43,7 +43,7 @@ abstract final class AppTheme {
       borderRadius: BorderRadius.circular(AppRadius.md),
     );
     const noBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm + 2)),
+      borderRadius: BorderRadius.all(Radius.circular(AppRadius.input)),
       borderSide: BorderSide.none,
     );
 
@@ -75,7 +75,7 @@ abstract final class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg - 2),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           side: const BorderSide(color: AppColors.border),
         ),
       ),
@@ -91,7 +91,7 @@ abstract final class AppTheme {
           minimumSize: const Size.fromHeight(AppSize.primaryButton),
           foregroundColor: AppColors.navy,
           textStyle: AppTextStyles.button,
-          side: const BorderSide(color: AppColors.navy, width: 1.5),
+          side: const BorderSide(color: AppColors.navy, width: AppBorder.width),
           shape: buttonShape,
         ),
       ),
@@ -117,27 +117,26 @@ abstract final class AppTheme {
         border: noBorder,
         enabledBorder: noBorder,
         focusedBorder: noBorder,
-        errorStyle: const TextStyle(color: AppColors.errorFg, fontSize: 13),
+        errorStyle: AppTextStyles.errorText,
       ),
 
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         indicatorColor: AppColors.navIndicator,
-        height: 68,
+        height: AppSize.navBar,
         elevation: 0,
         indicatorShape: const StadiumBorder(),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
-            size: 22,
+            size: AppSize.iconNav,
             color: states.contains(WidgetState.selected)
                 ? AppColors.navy
                 : AppColors.textSecondary,
           ),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => AppTextStyles.code.copyWith(
-            fontSize: 12,
+          (states) => AppTextStyles.navLabel.copyWith(
             color: states.contains(WidgetState.selected)
                 ? AppColors.navy
                 : AppColors.textSecondary,
@@ -146,8 +145,8 @@ abstract final class AppTheme {
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.border,
-        thickness: 1,
-        space: 1,
+        thickness: AppSize.hairline,
+        space: AppSize.hairline,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -155,12 +154,7 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-        contentTextStyle: const TextStyle(
-          fontFamily: AppTextStyles.fontFamily,
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-          color: AppColors.onNavy,
-        ),
+        contentTextStyle: AppTextStyles.snackBar,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,

@@ -44,7 +44,7 @@ class TransactionItemCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpace.lg,
-            vertical: AppSpace.md + 2,
+            vertical: AppSpace.pad,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,19 +61,19 @@ class TransactionItemCard extends StatelessWidget {
                       padding: EdgeInsets.only(left: AppSpace.sm),
                       child: Icon(
                         Icons.chevron_right_rounded,
-                        size: 20,
+                        size: AppSize.iconInline,
                         color: AppColors.textSecondary,
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpace.xxs),
               Text(
                 '${item.itemCode}  ·  Rak ${item.rackNumber}  ·  ${item.uom}',
                 style: AppTextStyles.code,
               ),
               if (!fulfilled) ...[
-                const SizedBox(height: AppSpace.sm + 2),
+                const SizedBox(height: AppSpace.gap),
                 Row(
                   children: [
                     StatusChip(status),
@@ -117,7 +117,7 @@ class TransactionItemCard extends StatelessWidget {
                 ),
               ],
               if (item.processedQuantity > 0 || item.availableStock != null) ...[
-                const SizedBox(height: AppSpace.xs + 2),
+                const SizedBox(height: AppSpace.tight),
                 Text(
                   [
                     if (item.processedQuantity > 0)

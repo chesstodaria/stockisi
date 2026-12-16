@@ -95,11 +95,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpace.lg,
-                  vertical: AppSpace.md + 2,
+                  vertical: AppSpace.pad,
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.lg - 2),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
@@ -110,7 +110,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           Text('Aktivitas',
                               style: AppTextStyles.bodyStrong),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpace.xxs),
                           Text(
                             'Jejak masuk, kunci dokumen, dan submit',
                             style: AppTextStyles.code,
@@ -120,7 +120,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const Icon(
                       Icons.chevron_right_rounded,
-                      size: 20,
+                      size: AppSize.iconInline,
                       color: AppColors.textSecondary,
                     ),
                   ],
@@ -158,14 +158,14 @@ class _IdentityCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg - 2),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: AppSize.avatar,
+            height: AppSize.avatar,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
               color: AppColors.navy,
@@ -178,13 +178,13 @@ class _IdentityCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: AppSpace.md + 2),
+          const SizedBox(width: AppSpace.pad),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(operator.name, style: AppTextStyles.title),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpace.xxs),
                 Text('NIK ${operator.nik}', style: AppTextStyles.code),
               ],
             ),
@@ -234,7 +234,7 @@ class _LogoutButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.lg - 2),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(color: AppColors.border),
         ),
         child: busy
@@ -277,7 +277,7 @@ class _LogoutDialog extends StatelessWidget {
           const SizedBox(height: AppSpace.sm),
           for (final number in sorted)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.xxs),
               child: Row(
                 children: [
                   const Icon(Icons.edit_note_rounded,

@@ -54,7 +54,7 @@ class _Banner extends StatelessWidget {
           children: [
             const Icon(
               Icons.cloud_off_rounded,
-              size: 16,
+              size: AppSize.iconBanner,
               color: AppColors.partialFg,
             ),
             const SizedBox(width: AppSpace.sm),

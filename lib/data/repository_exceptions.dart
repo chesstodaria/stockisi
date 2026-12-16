@@ -37,6 +37,15 @@ class NotFoundException extends RepositoryException {
   String get message => 'Data tidak ditemukan di gudang Anda.';
 }
 
+/// Aksi ditolak karena keadaan data saat ini, misalnya dokumen yang sudah
+/// selesai atau sedang dipegang operator lain. Pesannya siap ditampilkan.
+class ConflictException extends RepositoryException {
+  @override
+  final String message;
+
+  const ConflictException(this.message);
+}
+
 enum AuthFailure { invalidCredentials, inactiveAccount }
 
 class AuthException extends RepositoryException {

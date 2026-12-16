@@ -17,7 +17,7 @@ Supabase menjalankan ulang seed.
 cd "D:\2. coolyeah\semester 5\tekber\project baru\stockisi"
 flutter pub get
 flutter analyze          # harus "No issues found!"
-flutter test             # 139 test
+flutter test             # 143 test
 
 # saat mengembangkan (debug, lebih lambat tapi ada hot reload)
 flutter run -d chrome
@@ -65,7 +65,7 @@ Dokumen gudang lain: `PO-2611-0052` milik WH02. Tidak akan muncul untuk Budi.
 Dokumen SUBMITTED: `PO-2610-0031`, `PO-2610-0034`, `BON-2610-0019`, dan
 `PO-2611-0049` (WH02).
 
-## Urutan demo (±7 menit)
+## Urutan demo (±8 menit)
 
 **1. Masuk dan konteks (45 detik)**
 
@@ -122,12 +122,46 @@ Dokumen SUBMITTED: `PO-2610-0031`, `PO-2610-0034`, `BON-2610-0019`, dan
   **Simpan sebagai Partial** → dokumen tetap terbuka dengan progres baru.
   Ulangi dengan **Tandai Selesai** untuk menutup dokumen.
 
-**7. Profil dan keluar (30 detik)**
+**7. Hapus dan arsip (75 detik)**
+
+Bukti operasi **Delete** yang diminta asdos. Dua hal yang sengaja dibedakan.
+
+- Hapus draf: buka `BON-2611-0014`, input satu barang, tekan kembali →
+  **Simpan draf**. Di daftar, kartu itu menampilkan pil **Ada draf** dan tombol
+  teks **Hapus draf**.
+- Tekan **Hapus draf** → dialog "Hapus draf?" menjelaskan bahwa dokumen, stok,
+  dan riwayat tidak berubah → konfirmasi → muncul "Draf BON-2611-0014
+  dihapus.", pil dan tombolnya hilang.
+- Sebutkan: ini `DELETE` sungguhan pada tabel `transaction_drafts` milik
+  operator sendiri, bukan sembunyikan baris.
+- Arsip: buka `BON-2611-0016` (dokumen yang belum dipakai di langkah lain;
+  ikon arsip disembunyikan kalau ada input yang belum disimpan) → ikon arsip di
+  kanan atas → dialog **Arsipkan dokumen?** → **Arsipkan**.
+- Kembali di daftar: `BON-2611-0016` pindah ke kelompok **Diarsipkan** di
+  bawah. Tekan **Pulihkan** → dokumen kembali ke "Perlu diproses".
+- Sebutkan: transaksi yang sudah disubmit, mutasi stok, dan audit **tidak**
+  punya tombol hapus, karena itu bukti serah terima barang.
+
+**8. Profil dan keluar (30 detik)**
 
 - Tunjukkan nama, NIK, gudang, dan tombol **Aktivitas** (jejak masuk, klaim,
-  dan submit).
+  submit, hapus draf, arsip, dan keluar).
 - Logout dengan draf yang masih tersimpan → dialog menyebut nomor dokumen yang
   punya draf. Draf tidak dihapus.
+
+## Lampiran: nomor dokumen di mode tiruan
+
+Seed tiruan berbeda sedikit dari seed Supabase. Kalau demo dijalankan dengan
+`--dart-define=STOCKISI_USE_SUPABASE=false`:
+
+| Keperluan | Supabase (bawaan) | Tiruan |
+| :--- | :--- | :--- |
+| Batas stok INT | `BON-2611-0018`, argon diminta 30 TBG dari saldo 24 | `BON-2611-0016` |
+| Arsip dokumen | `BON-2611-0016` | `PO-2611-0041` |
+| Draf yang sudah ada sejak awal | tidak ada, buat dulu | `BON-2611-0014` dan `PO-2611-0043` |
+
+Dokumen RCV `PO-2611-0041`, `PO-2611-0043`, `PO-2611-0046`, dan `PO-2611-0048`
+bernomor sama di kedua mode, begitu juga `BON-2611-0012` dan `BON-2611-0014`.
 
 ## Kalau ditanya
 
@@ -138,9 +172,11 @@ Dokumen SUBMITTED: `PO-2610-0031`, `PO-2610-0034`, `BON-2610-0019`, dan
 | Kenapa tidak ada kunci dokumen 15 menit? | Kunci 15 menit dari aplikasi lama tidak dibawa. Yang ada klaim 5 menit untuk mengurangi tabrakan, dan submit tetap memeriksa versi dokumen |
 | Kenapa tidak ada tombol cetak label? | Laporan 2.2.5 menyatakan pencetakan di luar cakupan |
 | Kalau dua operator membuka dokumen yang sama? | Diperiksa saat submit. Kalau sudah berubah atau selesai, operator diberi pesan dan drafnya dibuang |
-| Di mana draf disimpan? | Di perangkat (`flutter_secure_storage`), per NIK. Tetap ada setelah app ditutup |
+| Di mana draf disimpan? | Di Supabase, tabel `transaction_drafts` dan `transaction_draft_items`. Draf bertahan setelah refresh dan bisa dilihat dari perangkat lain milik akun yang sama |
+| Kalau draf dihapus, datanya hilang? | Yang hilang hanya baris draf. Dokumen, stok, riwayat, dan transaksi tidak berubah, karena draf belum pernah menyentuh stok |
+| Kenapa tidak semua bisa dihapus? | Transaksi, mutasi stok, dan audit adalah bukti serah terima barang. Yang bisa dihapus operator: draf miliknya sendiri (DELETE) dan arsip dokumen (soft delete yang bisa dipulihkan) |
 | Kalau internet mati? | Setiap layar punya state gagal + Coba lagi. Untuk demo tanpa internet, jalankan dengan `--dart-define=STOCKISI_USE_SUPABASE=false` |
-| Kekurangan yang masih ada? | Uji otomatis memakai data tiruan; RPC/RLS diuji manual. Rincian di `docs/HANDOFF.md` bagian 8 |
+| Kekurangan yang masih ada? | Uji otomatis 143 test memakai data tiruan; RPC, RLS, dan alur layar mode Supabase diuji manual ke project asli. Perangkat Android fisik belum diuji. Rincian di `docs/HANDOFF.md` bagian 8 |
 
 ## Kalau ada yang tidak beres
 

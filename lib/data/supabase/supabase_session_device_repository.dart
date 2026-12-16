@@ -3,9 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../repositories/session_device_repository.dart';
 import '../repository_exceptions.dart';
 
-/// Sesi perangkat lewat RPC `start_session`, sehingga satu NIK hanya aktif
-/// di satu perangkat. Keputusan menendang sesi lama diambil di klien:
-/// `register(force: true)` setelah operator menyetujuinya.
+/// Sesi perangkat lewat RPC `start_session` dan `end_session`, sehingga satu
+/// NIK hanya aktif di satu perangkat. Keputusan menendang sesi lama diambil di
+/// klien: `register(force: true)` setelah operator menyetujuinya.
 class SupabaseSessionDeviceRepository implements SessionDeviceRepository {
   final SupabaseClient _client;
 
@@ -21,7 +21,9 @@ class SupabaseSessionDeviceRepository implements SessionDeviceRepository {
           .maybeSingle();
       return (row as Map?)?['device_id'] as String?;
     } catch (_) {
-      return null;
+      // Query gagal bukan berarti "tidak ada sesi"; layar harus bisa
+      // membedakannya dari jawaban null yang sah.
+      throw const DataUnavailableException();
     }
   }
 
@@ -49,6 +51,16 @@ class SupabaseSessionDeviceRepository implements SessionDeviceRepository {
 
   @override
   Future<void> unregister(String nik, String deviceId) async {
-    // Sesi berakhir saat `signOut`; tidak ada RPC tambahan yang diperlukan.
+    try {
+      // Identitas operator datang dari JWT, jadi `nik` tidak dikirim.
+      await _client.rpc('end_session', params: {'p_device_id': deviceId});
+    } on PostgrestException catch (e) {
+      if (e.message.contains('NOT_SIGNED_IN')) {
+        throw const NotSignedInException();
+      }
+      throw const DataUnavailableException();
+    } catch (_) {
+      throw const DataUnavailableException();
+    }
   }
 }

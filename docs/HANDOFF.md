@@ -2,34 +2,31 @@
 
 Dokumen ini dipakai untuk menyerahkan aplikasi ke anggota yang akan
 melanjutkan atau memverifikasi layer Supabase. Implementasi Supabase **sudah
-ada** di repo; yang belum terjadi hanyalah perpindahan nilai bawaan ke
-Supabase. Karena itu dokumen ini ditulis dari kontrak repository, aturan
-bisnis, dan migrate yang ada — bukan dari layar.
+ada dan sudah dipakai sebagai bawaan** di repo ini. Karena itu dokumen ini
+ditulis dari kontrak repository, aturan bisnis, dan migrasi yang ada — bukan
+dari layar.
 
-HEAD saat pemeriksaan: `52b1a8d` (`test: sesuaikan seluruh test dengan desain
-dan fitur baru`). Tanggal pemeriksaan: 2026-11-29.
+Diperbarui 2026-12-16: isi folder `stockisi/` di repo asal
+`chesstodaria/Stockish` (commit `353e644`) disalin ke repo ini setelah
+pekerjaan hapus/arsip dan audit login/logout selesai. Migrasi dari repo asal
+bernomor `0009`–`0013` di sini karena `0007` dan `0008` sudah dipakai.
 
 ## 1. Cara menjalankan dan memilih backend
 
 Titik komposisi tunggal ada di `lib/main.dart`.
 
 ```bash
-# Bawaan: delapan repository tiruan di memori, tanpa internet.
+# Bawaan: Supabase (Postgres + Auth + RPC).
 flutter run -d chrome
 
-# Supabase:
-flutter run -d chrome \
-  --dart-define=STOCKISI_USE_SUPABASE=true \
-  --dart-define=STOCKISI_SUPABASE_URL=https://btbwmdzffjquhfgvuesb.supabase.co \
-  --dart-define=STOCKISI_SUPABASE_ANON_KEY=<anon-key>
+# Data tiruan di memori, tanpa internet:
+flutter run -d chrome --dart-define=STOCKISI_USE_SUPABASE=false
 ```
 
 `lib/config/supabase_config.dart` sudah berisi URL dan anon key bawaan, jadi
-dua `dart-define` terakhir hanya dipakai kalau ingin menimpa. Nilai
-`STOCKISI_USE_SUPABASE` bawaan adalah `false`. Komentar di
-`supabase_config.dart:21` yang menyatakan nilai bawaan akan diubah ke `true`
-sudah tidak sesuai dengan kondisi saat ini; perubahan itu **tidak** dilakukan
-di Tahap 6 karena mengubah perilaku demo.
+`STOCKISI_SUPABASE_URL` dan `STOCKISI_SUPABASE_ANON_KEY` hanya dipakai kalau
+ingin menimpa. Nilai `STOCKISI_USE_SUPABASE` bawaan adalah `true` sejak
+2026-12-16.
 
 Service role key tidak pernah boleh masuk ke klien. Kunci itu hanya dipakai
 Edge Function `login` lewat secret `SUPABASE_SERVICE_ROLE_KEY`.
@@ -40,7 +37,7 @@ Peta implementasi:
 | :--- | :--- | :--- |
 | `AuthRepository` | `MockAuthRepository` | `SupabaseAuthRepository` |
 | `ReferenceDocumentRepository` | `MockReferenceDocumentRepository` | `SupabaseReferenceDocumentRepository` |
-| `DraftRepository` | `MockDraftRepository` | `LocalDraftRepository` |
+| `DraftRepository` | `MockDraftRepository` | `SupabaseDraftRepository` |
 | `TransactionRepository` | `MockTransactionRepository` | `SupabaseTransactionRepository` |
 | `StockCardRepository` | `MockStockCardRepository` | `SupabaseStockCardRepository` |
 | `AuditRepository` | `MockAuditRepository` | `SupabaseAuditRepository` |
@@ -60,13 +57,13 @@ repository dan RLS.
 | Repository | Janji yang harus dipenuhi |
 | :--- | :--- |
 | `auth_repository.dart` | `login(nik, password)` menyimpan sesi lalu mengembalikan `OperatorProfile`. `AuthException.invalidCredentials` dipakai untuk NIK tak terdaftar **dan** sandi salah (satu pesan yang sama), `inactiveAccount` untuk akun nonaktif, `DataUnavailableException` untuk gagal server. `restoreSession()` mengembalikan profil dari sesi tersimpan atau `null`, termasuk `null` untuk akun yang sudah dinonaktifkan. `logout()` menghapus sesi dan tidak gagal dari sisi layar. |
-| `reference_document_repository.dart` | `getDocuments(type)` mengembalikan semua dokumen satu jenis di gudang operator, OPEN dan SUBMITTED, terbaru dulu. Tiap item sudah membawa `processedQuantity`; sisa dan progres dihitung tanpa panggilan lain. Gagal → `DataUnavailableException`. `getDocument(number)` mengembalikan dokumen terbaru; untuk INT tiap item sudah mengandung `availableStock`. Dokumen gudang lain → `NotFoundException`. |
-| `draft_repository.dart` | `getDraft(number)` mengembalikan draf apa adanya, termasuk yang `basedOnVersion`-nya sudah basi (perbandingan dilakukan di layar). `getDocumentNumbersWithDraft()` dipakai penanda "Ada draf" dan peringatan logout. `saveDraft(draft)` menyimpan; `deleteDraft(number)` tidak gagal kalau draf tidak ada. Tempat simpan masih menunggu keputusan kelompok (lihat bagian 5). |
+| `reference_document_repository.dart` | `getDocuments(type)` mengembalikan dokumen satu jenis di gudang operator yang **belum diarsipkan**, OPEN dan SUBMITTED, terbaru dulu. Tiap item sudah membawa `processedQuantity`; sisa dan progres dihitung tanpa panggilan lain. Gagal → `DataUnavailableException`. `getDocument(number)` mengembalikan dokumen terbaru; untuk INT tiap item sudah mengandung `availableStock`; dokumen gudang lain atau sudah diarsipkan → `NotFoundException`. `getArchivedDocuments(type)` mengembalikan dokumen arsip. `archiveDocument(number)`/`restoreDocument(number)` mengubah `archived_at` lewat RPC; penolakan karena keadaan data memakai `ConflictException`. |
+| `draft_repository.dart` | `getDraft(number)` mengembalikan draf apa adanya, termasuk yang `basedOnVersion`-nya sudah basi (perbandingan dilakukan di layar). `getDocumentNumbersWithDraft()` dipakai penanda "Ada draf" dan peringatan logout. `saveDraft(draft)` menyimpan ke tabel `transaction_drafts`; `deleteDraft(number)` menghapus barisnya sungguhan (audit `delete_draft`) dan tidak gagal kalau draf tidak ada. |
 | `transaction_repository.dart` | `SubmitMode.keepOpen` = "Simpan sebagai Partial"; `SubmitMode.close` = "Tandai Selesai". `SubmitRequest` berisi `documentNumber`, `basedOnVersion`, `lines`, `vendorDeliveryNo` (wajib untuk RCV), dan `mode`. `submit()` atomik: stok ±, mutasi, riwayat, status dokumen, dan hapus draf berhasil semua atau tidak sama sekali. Status SUBMITTED dipakai kalau `close` atau semua sisa terpenuhi. Error: `rulesNotMet`, `documentAlreadySubmitted`, `documentChanged` (draf ikut dibuang), `DataUnavailableException` (draf tetap ada). `getHistory()` hanya transaksi SUBMITTED gudang operator, terbaru dulu. `getTransaction(number)` → `NotFoundException` untuk gudang lain. |
 | `stock_card_repository.dart` | `searchItems(query)` mencocokkan kode/nama secara `contains` case-insensitive, mengembalikan barang gudang operator diurutkan per kode; query kosong = semua. `getItem(code)` mengembalikan saldo terbaru atau `NotFoundException`. `getMovements(code)` terbaru dulu, list kosong kalau belum ada mutasi. |
 | `audit_repository.dart` | `recent({limit = 100})` mengembalikan jejak gudang operator, terbaru dulu. Baca saja; penulisan dilakukan trigger/RPC di database. |
 | `document_claim_repository.dart` | `getClaim(number)` mengembalikan klaim masih berlaku atau `null` kalau kedaluwarsa. `claim(number)` berhasil kalau bebas, milik sendiri, atau sudah kedaluwarsa; gagal kalau dipegang operator lain. `release(number)` tidak gagal kalau bukan milik pemanggil. `activeClaims()` menandai kartu yang sedang dikerjakan orang lain. Klaim **bukan** pengganti validasi `version` saat submit. |
-| `session_device_repository.dart` | Satu NIK hanya aktif di satu perangkat. `activeDevice(nik)`, `register(nik, deviceId, {force = false})` mengembalikan `false` kalau dipegang perangkat lain dan `force = false`, `unregister(...)` tidak gagal kalau sesi sudah hilang. |
+| `session_device_repository.dart` | Satu NIK hanya aktif di satu perangkat. `activeDevice(nik)` mengembalikan `null` hanya kalau tidak ada sesi; query gagal → `DataUnavailableException`. `register(nik, deviceId, {force = false})` mengembalikan `false` kalau dipegang perangkat lain dan `force = false`, `unregister(...)` memanggil RPC `end_session` dan tidak gagal kalau sesi sudah hilang. |
 
 Jenis error dan pesan siap tampil ada di
 `lib/data/repository_exceptions.dart`. Layar tidak perlu merangkai pesan
@@ -121,10 +118,17 @@ menyiapkan `availableStock` untuk INT.
 - Klaim dokumen berlaku 5 menit. Klaim yang kedaluwarsa dianggap bebas.
 - Satu NIK hanya boleh aktif di satu perangkat; tindakan memaksa tercatat di
   audit sebagai `force_session`.
-- Ayat `login`, `logout`, `claim`, `release`, `submit`, `mark_unavailable`,
-  dan `force_session` dikenal di model `AuditEvent`. Migrasi yang ada hanya
-  menulis `claim`, `release`, `force_session`, dan `submit`. Edge Function
-  `login` dan `SupabaseAuthRepository.logout` belum menulis audit login/logout.
+- Aksi audit yang ditulis server: `login` dan `force_session` (RPC
+  `start_session`), `logout` (RPC `end_session`, hanya kalau ada baris sesi
+  yang benar-benar dilepas), `claim`, `release`, `submit`, `delete_draft`,
+  `archive`, dan `restore`.
+- **Jangan** menulis `audit_events` dari Edge Function: permintaan PostgREST
+  dari fungsi berjalan sebagai `authenticated`, bukan `service_role`, sehingga
+  ditolak RLS. Semua penulisan audit lewat RPC `security definer`.
+- Arsip ditolak untuk dokumen `SUBMITTED` (`ALREADY_SUBMITTED`) dan dokumen
+  yang sedang dipegang operator lain (`DOCUMENT_CLAIMED`). Trigger
+  `reference_documents_guard_archived` juga menolak dokumen arsip berubah
+  menjadi `SUBMITTED` (`DOCUMENT_ARCHIVED`).
 - `MockBackend` menyimpan klaim di memori dan tidak memiliki pembersih
   `pg_cron`; tidak ada migrasi `pg_cron` di repo.
 
@@ -152,22 +156,33 @@ Enum SQL lain: `item_status` (`PENDING`, `PARTIAL`, `COMPLETE`,
 `FULFILLED`). Status UI saat ini dihitung di klien dengan `itemStatusOf`,
 bukan dibaca dari kolom itu.
 
-## 5. Status draf — masih menunggu keputusan kelompok
+## 5. Draf dan arsip (keputusan 2026-12-12)
 
-`docs/CONTEXT.md` bagian 8 masih membuka dua pilihan:
+Draf transaksi **tidak lagi** disimpan di perangkat. Keputusan kelompok: draf
+dan arsip disimpan di Supabase, karena syarat matkul meminta operasi hapus
+yang benar-benar terjadi pada database, sedangkan draf di memori hilang
+setiap aplikasi ditutup.
 
-1. draf disimpan di perangkat sesuai teks laporan §2.2.3/§2.3 butir 2;
-2. draf disimpan di Supabase sebagai transaksi berstatus `DRAFT`.
+| Hal | Tempat | Penulisan |
+| :--- | :--- | :--- |
+| Draf transaksi | `transaction_drafts` + `transaction_draft_items` | RPC `save_draft`, `delete_draft` |
+| Arsip dokumen | `reference_documents.archived_at` dan `archived_by` | RPC `archive_document`, `restore_document` |
 
-Kode saat ini memakai **pilihan pertama**, dan hanya di memori per NIK
-(`lib/data/local/local_draft_repository.dart`): draf hilang saat aplikasi
-ditutup. Jalur tiruan juga menyimpan draf di memori `MockBackend`. Tidak ada
-tabel `drafts` maupun nilai `DRAFT` di enum `document_status`.
-
-Keputusan ini belum diambil kelompok dan sengaja tidak diubah di Tahap 6,
-karena mengubah cakupan dan alur. Bila kelompok memilih opsi Supabase,
-`tabel transaksi berstatus DRAFT` harus ditambahkan migrasi baru dan
-`DraftRepository` diganti di `main.dart`; tampilan tidak perlu berubah.
+- RLS kedua tabel draf hanya memberi `select` untuk baris milik sendiri
+  (`operator_id = auth.uid()`). Tidak ada policy insert/update/delete, jadi
+  satu-satunya jalur tulis adalah RPC `security definer`.
+- `delete_draft` adalah DELETE sungguhan dan menulis audit `delete_draft`,
+  karena satu-satunya jejak draf yang hilang justru harus tercatat.
+- Arsip adalah soft delete: dokumen hilang dari daftar kerja tetapi barisnya
+  utuh, transaksinya tidak berubah, dan **Pulihkan** mengembalikannya.
+- `save_draft` menolak barang di luar dokumen, kuantitas negatif, dan dokumen
+  yang sudah diarsipkan. Submit pada dokumen arsip ditolak
+  (`DOCUMENT_ARCHIVED`) oleh trigger `reference_documents_guard_archived`.
+- Mode tiruan meniru semuanya di memori (`MockDraftRepository`,
+  `MockReferenceDocumentRepository`), termasuk audit `delete_draft`, `archive`,
+  dan `restore`.
+- Yang tetap tidak bisa dihapus: transaksi yang sudah disubmit, mutasi stok,
+  dokumen referensi, dan `audit_events`.
 
 ## 6. Kondisi Supabase yang sudah ada
 
@@ -181,6 +196,13 @@ karena mengubah cakupan dan alur. Bila kelompok memilih opsi Supabase,
 | `0004_rpc.sql` | `SECURITY DEFINER`, `search_path = public`, execute hanya untuk `authenticated`. Berisi `claim_document`, `release_document`, `start_session`, dan `submit_transaction`. |
 | `0005_seed_accounts.sql` | Gudang WH01/WH02 dan empat akun. Sandi semua `stockisi123`. |
 | `0006_seed_data.sql` | 15 barang WH01 + 4 WH02, saldo awal, 12 dokumen, 6 transaksi historis, item transaksi, lalu saldo disesuaikan dari RCV − INT. |
+| `0007_profiles_read_warehouse.sql` | Policy `profiles_read_warehouse`: operator boleh membaca profil rekan **satu gudang**, supaya nama dan NIK pemroses tampil di riwayat, kartu stok, dan klaim dokumen. Profil gudang lain tetap tertutup. |
+| `0008_demo_stock_limit.sql` | Satu dokumen tambahan `BON-2611-0018` untuk mendemokan batas stok INT: `BRG-0007` diminta 30 TBG sedangkan saldo 24 TBG. |
+| `0009_drafts.sql` | Tabel `transaction_drafts` dan `transaction_draft_items`, RLS baca-sendiri, RPC `save_draft` dan `delete_draft`. (Di repo asal bernomor `0007_drafts`.) |
+| `0010_archive.sql` | Kolom `archived_at` dan `archived_by` pada `reference_documents`, indeks `(warehouse_code, type, archived_at)`, RPC `archive_document` dan `restore_document`. (Di repo asal `0008_archive`.) |
+| `0011_draft_guards.sql` | Trigger `reference_documents_guard_archived` dan pengetatan `save_draft`. (Di repo asal `0009_draft_guards`.) |
+| `0012_session_audit.sql` | RPC `end_session(p_device_id)` yang melepas sesi perangkat pemanggil dan menulis audit `logout`. (Di repo asal `0010_session_audit`.) |
+| `0013_session_audit_fix.sql` | Memindahkan audit `login` ke `start_session` dan `logout` ke `end_session`; Edge Function tidak lagi menulis audit. (Di repo asal `0011_session_audit_fix`.) |
 
 Akun seed:
 
@@ -214,6 +236,18 @@ Akun Auth memakai email sintetis `NIK@stockisi.local`. `0005` mengurus
   `SupabaseTransactionRepository`; `RULES_NOT_MET: ...` diteruskan sebagai
   pesan validasi.
 
+- `save_draft(p_document_number, p_based_on_version, p_lines)`: menolak
+  dokumen yang tidak ada/diarsipkan (`NOT_FOUND`), barang di luar dokumen, dan
+  kuantitas negatif (`RULES_NOT_MET: ...`); menimpa draf lama milik operator.
+- `delete_draft(p_document_number)`: menghapus draf milik pemanggil dan
+  menulis audit `delete_draft` hanya kalau ada baris terhapus.
+- `archive_document(p_document_number)` / `restore_document(...)`: mengisi atau
+  mengosongkan `archived_at` dan `archived_by`; menolak `SUBMITTED`
+  (`ALREADY_SUBMITTED`) dan dokumen yang dipegang operator lain
+  (`DOCUMENT_CLAIMED`); menulis audit `archive`/`restore`.
+- `end_session(p_device_id)`: melepas baris `active_sessions` milik perangkat
+  pemanggil dan menulis audit `logout` hanya kalau ada baris terhapus.
+
 `supabase/functions/login/index.ts` menerima POST `{nik, password}`,
 memakai service role key untuk mencari `profiles` by NIK, menolak akun
 nonaktif dengan 403 `inactive`, memanggil `signInWithPassword`, lalu
@@ -226,16 +260,19 @@ Implementasi klien:
 | Berkas | Catatan |
 | :--- | :--- |
 | `supabase_auth_repository.dart` | Memanggil Edge Function `login`, memasang sesi lewat `client.auth.setSession`, menyimpan NIK di `SessionStore`, dan menolak profil nonaktif saat restore. |
-| `supabase_reference_document_repository.dart` | Select dokumen + item + `items`, urut `document_date` desc. `_withStock` mengisi `availableStock` INT dari `stocks.quantity`. Tidak ada filter gudang di klien karena RLS. |
+| `supabase_reference_document_repository.dart` | Select dokumen + item + `items`, urut `document_date` desc, tanpa dokumen ber-`archived_at`; `_withStock` mengisi `availableStock` INT dari `stocks.quantity`. Arsip/pulihkan lewat RPC. Tidak ada filter gudang di klien karena RLS. |
+| `supabase_draft_repository.dart` | Baca `transaction_drafts` + embed `transaction_draft_items` (RLS membatasi ke draf sendiri); tulis lewat RPC `save_draft`, hapus lewat `delete_draft`. |
 | `supabase_transaction_repository.dart` | Memanggil RPC `submit_transaction` lalu `getTransaction(number)`. |
 | `supabase_stock_card_repository.dart` | Kartu stok dari `items` + `stocks`; mutasi dari `transaction_items` join `transactions` + `profiles`, hanya `quantity > 0`; saldo setelah mutasi dihitung mundur. |
 | `supabase_audit_repository.dart` | Baca `audit_events`, urut `at` desc, dibatasi `limit`. |
 | `supabase_document_claim_repository.dart` | Baca `document_claims`; klaim/release via RPC; `activeClaims()` menyaring `expires_at > now()`. |
-| `supabase_session_device_repository.dart` | Baca `active_sessions`; daftar via RPC `start_session`; `unregister` sengaja no-op karena sesi berakhir saat `signOut`. |
+| `supabase_session_device_repository.dart` | Baca `active_sessions`; daftar via RPC `start_session`; `unregister` memanggil RPC `end_session` **sebelum** `signOut`, karena RPC membaca identitas dari JWT. |
 
-Belum diverifikasi dalam Tahap 6: koneksi langsung ke project Supabase,
-deploy Edge Function, udara RLS/RPC di lingkungan kelompok, dan alur Android.
-Yang diuji di browser memakai backend tiruan.
+Sudah diverifikasi ke project Supabase `btbwmdzffjquhfgvuesb` (region
+Singapore) pada 2026-12-12: login lewat Edge Function versi 4, RLS membatasi
+data per gudang, RPC draf/arsip/audit berjalan dengan `role authenticated`,
+dan alur layar ditelusuri di browser. Yang belum diuji: perangkat Android
+fisik.
 
 ## 7. Daftar layar dan data untuk tangkapan layar laporan §2.6
 

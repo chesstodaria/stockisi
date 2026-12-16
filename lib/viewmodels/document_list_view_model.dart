@@ -31,6 +31,7 @@ class DocumentListViewModel extends ChangeNotifier {
   String _query = '';
   DocumentStatusFilter _filter = DocumentStatusFilter.open;
   final Map<DocumentType, List<ReferenceDocument>> _cache = {};
+  final Map<DocumentType, List<ReferenceDocument>> _archivedCache = {};
   Set<String> _draftNumbers = {};
   bool _loading = false;
   String? _error;
@@ -45,6 +46,22 @@ class DocumentListViewModel extends ChangeNotifier {
 
   /// Semua dokumen jenis aktif, sebelum pencarian dan filter.
   List<ReferenceDocument>? get allOfType => _cache[_type];
+
+  /// Dokumen jenis aktif yang sudah diarsipkan (soft delete).
+  List<ReferenceDocument> get archivedOfType =>
+      _archivedCache[_type] ?? const <ReferenceDocument>[];
+
+  /// Dokumen arsip yang cocok dengan pencarian. Filter status tidak
+  /// berlaku di sini: arsip selalu ditampilkan terpisah.
+  List<ReferenceDocument> get archivedVisible {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return archivedOfType;
+    return archivedOfType
+        .where((d) =>
+            d.number.toLowerCase().contains(q) ||
+            d.counterparty.toLowerCase().contains(q))
+        .toList();
+  }
 
   bool hasDraft(String number) => _draftNumbers.contains(number);
 
@@ -90,9 +107,17 @@ class DocumentListViewModel extends ChangeNotifier {
       } catch (_) {
         drafts = _draftNumbers; // Penanda draf tidak boleh menggagalkan daftar.
       }
+      List<ReferenceDocument> archived;
+      try {
+        archived = await _documents.getArchivedDocuments(type);
+      } catch (_) {
+        // Bagian "Diarsipkan" tidak boleh menggagalkan daftar kerja.
+        archived = _archivedCache[type] ?? const [];
+      }
       if (seq != _loadSeq) return;
       _cache[type] = docs;
       _draftNumbers = drafts;
+      _archivedCache[type] = archived;
       _error = null;
     } on RepositoryException catch (e) {
       if (seq != _loadSeq) return;
@@ -100,6 +125,20 @@ class DocumentListViewModel extends ChangeNotifier {
     }
     _loading = false;
     _notify();
+  }
+
+  /// Menghapus draf satu dokumen. Melempar `RepositoryException` kalau
+  /// gagal, supaya layar bisa menampilkan pesannya.
+  Future<void> deleteDraft(String number) async {
+    await _drafts.deleteDraft(number);
+    _draftNumbers.remove(number);
+    _notify();
+  }
+
+  /// Mengembalikan dokumen yang diarsipkan ke daftar kerja.
+  Future<void> restore(ReferenceDocument document) async {
+    await _documents.restoreDocument(document.number);
+    await load(silent: true);
   }
 
   void setType(DocumentType type) {

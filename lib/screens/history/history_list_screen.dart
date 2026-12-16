@@ -108,7 +108,7 @@ class _HistoryListView extends StatelessWidget {
       children.add(SectionHeader(entry.key, trailing: '${entry.value.length}'));
       children.add(const SizedBox(height: AppSpace.sm));
       for (var i = 0; i < entry.value.length; i++) {
-        if (i > 0) children.add(const SizedBox(height: AppSpace.sm + 2));
+        if (i > 0) children.add(const SizedBox(height: AppSpace.gap));
         final record = entry.value[i];
         children.add(_TransactionCard(
           record: record,
@@ -156,19 +156,19 @@ class _TransactionCard extends StatelessWidget {
       child: Card(
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg - 2),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           side: const BorderSide(color: AppColors.border),
         ),
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 4, color: accent),
+              Container(width: AppSize.accentBar, color: accent),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpace.lg,
-                    vertical: AppSpace.md + 2,
+                    vertical: AppSpace.pad,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,7 +181,7 @@ class _TransactionCard extends StatelessWidget {
                           ),
                           const Icon(
                             Icons.chevron_right_rounded,
-                            size: 20,
+                            size: AppSize.iconInline,
                             color: AppColors.textSecondary,
                           ),
                         ],

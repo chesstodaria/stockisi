@@ -16,23 +16,33 @@ import 'type_pill.dart';
 /// penuh dengan garis aksen kiri berwarna sesuai jenisnya (mint untuk
 /// Receiving, peach untuk Intransit). Dokumen SUBMITTED tampil redup tanpa
 /// garis dan tanpa panah, karena memang tidak bisa dibuka lagi.
+///
+/// Dua aksi hapus sengaja terlihat di kartu:
+/// * "Hapus draf" (DELETE permanen) hanya untuk dokumen yang punya draf.
+/// * "Pulihkan" untuk dokumen yang diarsipkan (soft delete).
 class DocumentCard extends StatelessWidget {
   final ReferenceDocument document;
   final bool hasDraft;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final VoidCallback? onDeleteDraft;
+  final VoidCallback? onRestore;
 
   const DocumentCard({
     super.key,
     required this.document,
     required this.hasDraft,
     required this.onTap,
+    this.onDeleteDraft,
+    this.onRestore,
   });
 
   @override
   Widget build(BuildContext context) {
     final d = document;
-    final open = d.isOpen;
+    final archived = d.isArchived;
+    final open = d.isOpen && !archived;
     final accent = TypePill.foreground(d.type);
+    final showDraftActions = open && hasDraft && onDeleteDraft != null;
 
     return Pressable(
       onTap: onTap,
@@ -40,7 +50,7 @@ class DocumentCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         color: open ? AppColors.surface : AppColors.surfaceMuted,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg - 2),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           side: open
               ? const BorderSide(color: AppColors.border)
               : BorderSide.none,
@@ -49,12 +59,12 @@ class DocumentCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (open) Container(width: 4, color: accent),
+              if (open) Container(width: AppSize.accentBar, color: accent),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpace.lg,
-                    vertical: AppSpace.md + 2,
+                    vertical: AppSpace.pad,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,11 +85,14 @@ class DocumentCard extends StatelessWidget {
                           if (open)
                             const Icon(
                               Icons.chevron_right_rounded,
-                              size: 20,
+                              size: AppSize.iconInline,
                               color: AppColors.textSecondary,
                             )
                           else
-                            Text('Selesai', style: AppTextStyles.code),
+                            Text(
+                              archived ? 'Diarsipkan' : 'Selesai',
+                              style: AppTextStyles.code,
+                            ),
                         ],
                       ),
                       const SizedBox(height: AppSpace.xs),
@@ -92,37 +105,49 @@ class DocumentCard extends StatelessWidget {
                         style: AppTextStyles.code.copyWith(color: accent),
                       ),
                       if (d.hasPartialProgress) ...[
-                        const SizedBox(height: AppSpace.sm + 2),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${d.fulfilledItemCount} dari ${d.itemCount} '
-                                'item terpenuhi',
-                                style: AppTextStyles.label,
-                              ),
-                            ),
-                            if (hasDraft && open)
-                              AppPill(
-                                label: 'Ada draf',
-                                background: AppColors.partialBg,
-                                foreground: AppColors.partialFg,
-                              ),
-                          ],
+                        const SizedBox(height: AppSpace.gap),
+                        Text(
+                          '${d.fulfilledItemCount} dari ${d.itemCount} '
+                          'item terpenuhi',
+                          style: AppTextStyles.label,
                         ),
-                        const SizedBox(height: AppSpace.xs + 2),
+                        const SizedBox(height: AppSpace.tight),
                         _ProgressBar(
                           value: d.itemCount == 0
                               ? 0
                               : d.fulfilledItemCount / d.itemCount,
                           color: accent,
                         ),
-                      ] else if (hasDraft && open) ...[
-                        const SizedBox(height: AppSpace.sm),
-                        AppPill(
-                          label: 'Ada draf',
-                          background: AppColors.partialBg,
-                          foreground: AppColors.partialFg,
+                      ],
+                      if (archived && onRestore != null) ...[
+                        const SizedBox(height: AppSpace.xs),
+                        _CardAction(
+                          label: 'Pulihkan',
+                          icon: Icons.unarchive_outlined,
+                          color: AppColors.navy,
+                          onPressed: onRestore,
+                        ),
+                      ] else if (showDraftActions) ...[
+                        const SizedBox(height: AppSpace.xs),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: AppPill(
+                                  label: 'Ada draf',
+                                  background: AppColors.partialBg,
+                                  foreground: AppColors.partialFg,
+                                ),
+                              ),
+                            ),
+                            _CardAction(
+                              label: 'Hapus draf',
+                              icon: Icons.delete_outline_rounded,
+                              color: AppColors.error,
+                              onPressed: onDeleteDraft,
+                            ),
+                          ],
                         ),
                       ],
                     ],
@@ -132,6 +157,38 @@ class DocumentCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Aksi teks di dalam kartu. Tingginya tetap 40 dp supaya tetap nyaman
+/// disentuh tanpa membuat kartu terlalu tinggi.
+class _CardAction extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  final VoidCallback? onPressed;
+
+  const _CardAction({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: AppSize.iconSm, color: color),
+      label: Text(label),
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        // Target sentuh 48 dp (CONTEXT 9) walaupun tombolnya tampil ringkas.
+        minimumSize: const Size(0, AppSize.minTouch),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
+        visualDensity: VisualDensity.compact,
       ),
     );
   }
@@ -154,7 +211,7 @@ class _ProgressBar extends StatelessWidget {
         curve: AppMotion.curveOf(context, AppMotion.enter),
         builder: (context, v, _) => LinearProgressIndicator(
           value: v,
-          minHeight: 6,
+          minHeight: AppSize.progressTrack,
           backgroundColor: AppColors.pendingBg,
           color: color,
         ),

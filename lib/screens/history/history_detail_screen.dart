@@ -149,7 +149,7 @@ class _HeaderRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 104,
+            width: AppSize.labelColumn,
             child: Text(label, style: AppTextStyles.bodySecondary),
           ),
           const SizedBox(width: AppSpace.sm),
@@ -178,7 +178,7 @@ class _ItemTable extends StatelessWidget {
           child: Column(
             children: [
               for (var i = 0; i < lines.length; i++) ...[
-                if (i > 0) const Divider(height: 1),
+                if (i > 0) const Divider(height: AppSize.hairline),
                 _ItemRow(line: lines[i]),
               ],
             ],
@@ -266,7 +266,7 @@ class _UnavailableTag extends StatelessWidget {
         children: [
           const Icon(
             Icons.block_rounded,
-            size: 14,
+            size: AppSize.iconXs,
             color: AppColors.pendingFg,
           ),
           const SizedBox(width: AppSpace.xs),

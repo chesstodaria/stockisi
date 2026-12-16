@@ -24,7 +24,7 @@ class AppSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 44,
+      height: AppSize.searchField,
       child: TextField(
         controller: controller,
         onChanged: onChanged,
@@ -37,14 +37,15 @@ class AppSearchField extends StatelessWidget {
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpace.md,
-            vertical: AppSpace.md - 2,
+            vertical: AppSpace.gap,
           ),
-          prefixIcon: const Icon(Icons.search_rounded, size: 20),
-          prefixIconConstraints: const BoxConstraints(minWidth: 36),
+          prefixIcon: const Icon(Icons.search_rounded, size: AppSize.iconInline),
+          prefixIconConstraints:
+              const BoxConstraints(minWidth: AppSize.iconSlot),
           suffixIcon: showClear
               ? IconButton(
                   tooltip: 'Hapus pencarian',
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  icon: const Icon(Icons.close_rounded, size: AppSize.iconSm),
                   onPressed: onClear,
                 )
               : null,
