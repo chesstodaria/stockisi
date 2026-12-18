@@ -1,5 +1,8 @@
 # Stockisi
 
+anggota kelompok :
+1. M Iqbal Burhanuddin - 5026241085 - chesstodaria
+
 Aplikasi Flutter untuk operator gudang manufaktur: Receiving, Intransit, Kartu
 Stok, Label QR, dan Riwayat transaksi. Proyek kelompok mata kuliah Teknologi
 Berkas, Kelas B.
