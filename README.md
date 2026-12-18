@@ -2,6 +2,13 @@
 
 anggota kelompok :
 1. M Iqbal Burhanuddin - 5026241085 - chesstodaria
+2. Izaaz Verdiansyah Khaisan Athif - 5026241194 - izaaz-v
+3. Adhima Anfasa Bilqi - 5026241267 - FasaBil
+4. Ghanendra Dzakwan Wiradikusumah - 5026241127 - Dzak07
+5. Waffi Haris Ashari - 5026241020 - WaffiHaris
+6. Aurelyo Nouvabryano Akhmad - 5026241175 - relldw
+7. Faiz Furqon Explorer - 5026241117 - Faizexplocode
+
 
 Aplikasi Flutter untuk operator gudang manufaktur: Receiving, Intransit, Kartu
 Stok, Label QR, dan Riwayat transaksi. Proyek kelompok mata kuliah Teknologi
